@@ -1,0 +1,54 @@
+# HisabFlow
+
+A complete Android money-manager app: income, expenses, transfers, budgets,
+savings goals, loans, reminders, financial notes, analytics and more — fully
+offline, with a PIN lock and 8 themes.
+
+> **v1.0.0 — foundation.** The Gradle scaffold, Room database (12 entities),
+> repositories, calculation layer, theme system, navigation (40 routes) and
+> the real onboarding flow (splash → welcome → permissions → setup → home)
+> are in place. Screens beyond home/onboarding are marked
+> `TODO(HisabFlow)` and show a "under construction" placeholder until later
+> agents build them.
+
+## Architecture
+
+- **UI (Jetpack Compose + Material3):** `ui/screens`, `ui/components`
+  (glass cards, animated amounts), `ui/theme` (8 named themes),
+  `ui/navigation` (40 routes, bottom nav with centre Add button).
+- **ViewModels:** manual DI factory (`AppViewModelFactory`), no Hilt.
+- **Domain:** `FinanceCalculator` is the single calculation layer — every
+  balance, total and savings rate goes through it.
+- **Data:** Room (`HisabFlowDatabase`, v1, `fallbackToDestructiveMigration`
+  for v1 only — real migrations before v2), repositories wrapping DAOs,
+  DataStore Preferences for theme/currency/language/setup state.
+- **Money:** stored as `Long` minor units (paisa ×100). See `util/Money.kt`.
+
+## Features (planned / in progress)
+
+- Accounts (Cash, Bank, bKash, Nagad, Rocket, Card) with live balances
+- Income / expense / transfer (atomic two-leg transfers)
+- Categories, budgets, savings goals, loans & repayments, reminders
+- Financial notes, calendar, search, analytics
+- Export / backup, PIN + biometric lock, 8 themes, glass UI
+
+## Build
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew assembleDebug
+./gradlew assembleRelease   # release reuses the debug keystore in v1
+```
+
+No local Android SDK is needed for the GitHub Actions build: push to `main`
+and download the APKs from the Actions run artifacts
+(`hisabflow-debug-apk`, `hisabflow-release-apk`, kept 30 days).
+
+## Requirements
+
+- minSdk 26, targetSdk / compileSdk 34
+- Kotlin 1.9.24, AGP 8.4.2, Gradle 8.6, JDK 17
+
+## License
+
+MIT — see `LICENSE`.
