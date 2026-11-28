@@ -166,6 +166,9 @@ fun TrendLineChart(
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
     val onSurface = MaterialTheme.colorScheme.onSurface
+    // Hoisted: MaterialTheme reads are @Composable and cannot run inside the
+    // Canvas DrawScope lambda below.
+    val surfaceColor = MaterialTheme.colorScheme.surface
     val textMeasurer = rememberTextMeasurer()
     val maxValue = points.maxOfOrNull { it.valueMinor }?.coerceAtLeast(1L) ?: 1L
     val minValue = 0L
@@ -197,7 +200,7 @@ fun TrendLineChart(
         drawPath(path, color = lineColor, style = Stroke(width = 5f))
         coords.forEachIndexed { index, point ->
             drawCircle(
-                color = if (index == selectedIndex) lineColor else MaterialTheme.colorScheme.surface,
+                color = if (index == selectedIndex) lineColor else surfaceColor,
                 radius = if (index == selectedIndex) 10f else 7f,
                 center = point
             )
