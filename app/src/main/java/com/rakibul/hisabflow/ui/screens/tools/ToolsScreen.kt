@@ -97,7 +97,7 @@ fun ToolsScreen(onBack: () -> Unit, onToolClick: (String) -> Unit) {
     val toolsViewModel = remember(context) {
         val db = DatabaseProvider.get(context.applicationContext)
         ToolsViewModel(
-            AccountRepository(db.accountDao()),
+            AccountRepository(db.accountDao(), db.transactionDao()),
             TransactionRepository(db.transactionDao()),
             SettingsRepository(
                 context.applicationContext, db.settingsDao(), db.userProfileDao()

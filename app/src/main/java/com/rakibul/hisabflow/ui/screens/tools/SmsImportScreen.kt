@@ -73,7 +73,7 @@ fun SmsImportScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val db = remember(context) { DatabaseProvider.get(context.applicationContext) }
     val transactionRepository = remember(db) { TransactionRepository(db.transactionDao()) }
-    val accountRepository = remember(db) { AccountRepository(db.accountDao()) }
+    val accountRepository = remember(db) { AccountRepository(db.accountDao(), db.transactionDao()) }
     val accounts by accountRepository.getActive().collectAsState(initial = emptyList())
 
     var phase by remember { mutableStateOf(SmsPhase.EXPLAIN) }
