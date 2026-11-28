@@ -40,7 +40,8 @@ class MainActivity : ComponentActivity() {
 
         val factory = AppViewModelFactory(
             settingsRepository, transactionRepository, accountRepository, categoryRepository,
-            budgetRepository, goalRepository, loanRepository, noteRepository, reminderRepository
+            budgetRepository, goalRepository, loanRepository, noteRepository, reminderRepository,
+            db, applicationContext
         )
         val mainViewModel = ViewModelProvider(this, factory)[MainViewModel::class.java]
 

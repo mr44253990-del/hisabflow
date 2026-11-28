@@ -32,11 +32,18 @@ class TransactionRepository(private val dao: TransactionDao) {
     suspend fun softDelete(id: Long) = dao.softDelete(id, System.currentTimeMillis())
     suspend fun restore(id: Long) = dao.restore(id)
     suspend fun purgeDeleted() = dao.purgeDeleted()
+    suspend fun purgeOne(id: Long) = dao.purgeOne(id)
 
     /**
      * Atomic transfer: inserts two TRANSFER legs (one out of the source
      * account, one into the destination) in a single DB transaction, so
      * the books can never end up half-updated.
+     *
+     * The legs are told apart by toAccountId: the out-leg carries the
+     * destination (toAccountId = destination), the in-leg carries NULL —
+     * its accountId IS the destination. This is what the balance sums
+     * (sumTransfersIn/Out) rely on; giving the in-leg a toAccountId made
+     * every transfer net to zero on both accounts.
      */
     @RoomTransaction
     suspend fun transfer(
@@ -54,7 +61,7 @@ class TransactionRepository(private val dao: TransactionDao) {
             accountId = fromAccountId, toAccountId = toAccountId,
             dateEpochMillis = dateEpochMillis, description = description
         )
-        val inLeg = outLeg.copy(id = 0L, accountId = toAccountId, toAccountId = fromAccountId)
+        val inLeg = outLeg.copy(id = 0L, accountId = toAccountId, toAccountId = null)
         dao.insert(outLeg)
         dao.insert(inLeg)
     }

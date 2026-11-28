@@ -44,10 +44,18 @@ interface TransactionDao {
     @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM transactions WHERE deletedAt IS NULL AND type = :type AND accountId = :accountId")
     fun sumByTypeAndAccount(type: String, accountId: Long): Flow<Long>
 
-    @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM transactions WHERE deletedAt IS NULL AND type = 'TRANSFER' AND toAccountId = :accountId")
+    /**
+     * Money transferred INTO this account: the in-leg of a transfer has
+     * accountId = destination and toAccountId = NULL (see
+     * TransactionRepository.transfer). The out-leg (toAccountId set) is
+     * NOT an incoming transfer for its destination — counting it here
+     * used to cancel the out-leg out and make every transfer a no-op.
+     */
+    @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM transactions WHERE deletedAt IS NULL AND type = 'TRANSFER' AND accountId = :accountId AND toAccountId IS NULL")
     fun sumTransfersIn(accountId: Long): Flow<Long>
 
-    @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM transactions WHERE deletedAt IS NULL AND type = 'TRANSFER' AND accountId = :accountId")
+    /** Money transferred OUT of this account: the out-leg only. */
+    @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM transactions WHERE deletedAt IS NULL AND type = 'TRANSFER' AND accountId = :accountId AND toAccountId IS NOT NULL")
     fun sumTransfersOut(accountId: Long): Flow<Long>
 
     @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND (title LIKE '%' || :query || '%' OR description LIKE '%' || :query || '%' OR merchant LIKE '%' || :query || '%') ORDER BY dateEpochMillis DESC, id DESC")

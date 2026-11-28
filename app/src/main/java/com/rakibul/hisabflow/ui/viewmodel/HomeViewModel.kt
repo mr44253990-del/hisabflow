@@ -26,7 +26,9 @@ data class HomeUiState(
     val recentTransactions: List<Transaction> = emptyList(),
     val accounts: List<Account> = emptyList(),
     val currencySymbol: String = "৳",
-    val hasData: Boolean = false
+    val hasData: Boolean = false,
+    /** Dashboard sections the user chose to show (Settings screen). */
+    val visibleSections: Set<String> = setOf("monthSummary", "accounts", "recent")
 )
 
 class HomeViewModel(
@@ -73,8 +75,9 @@ class HomeViewModel(
         moneyTotals,
         recent,
         accounts,
-        settingsRepository.currencyCode
-    ) { totals, recentList, accountList, currencyCode ->
+        settingsRepository.currencyCode,
+        settingsRepository.appSettings
+    ) { totals, recentList, accountList, currencyCode, appSettings ->
         // Total balance = sum of opening balances + all-time income - expense.
         // Transfer legs net to zero across accounts, so they are excluded here.
         val opening = accountList.sumOf { it.openingBalanceMinor }
@@ -94,7 +97,10 @@ class HomeViewModel(
             recentTransactions = recentList,
             accounts = accountList,
             currencySymbol = Currency.fromCode(currencyCode).symbol,
-            hasData = recentList.isNotEmpty() || accountList.any { it.openingBalanceMinor != 0L }
+            hasData = recentList.isNotEmpty() || accountList.any { it.openingBalanceMinor != 0L },
+            visibleSections = dashboardSectionsFromCsv(
+                appSettings?.dashboardSectionsCsv ?: ""
+            )
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 }

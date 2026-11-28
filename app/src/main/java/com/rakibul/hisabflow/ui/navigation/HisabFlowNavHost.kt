@@ -20,6 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -50,8 +53,41 @@ import com.rakibul.hisabflow.ui.screens.planning.GoalDetailScreen
 import com.rakibul.hisabflow.ui.screens.planning.GoalsScreen
 import com.rakibul.hisabflow.ui.screens.planning.LoansScreen
 import com.rakibul.hisabflow.ui.screens.planning.RemindersScreen
+import com.rakibul.hisabflow.ui.screens.search.SearchScreen
+import com.rakibul.hisabflow.ui.screens.settings.AboutScreen
+import com.rakibul.hisabflow.ui.screens.settings.LockScreen
+import com.rakibul.hisabflow.ui.screens.settings.SecurityScreen
+import com.rakibul.hisabflow.ui.screens.settings.SettingsScreen
+import com.rakibul.hisabflow.ui.screens.tools.BackupScreen
+import com.rakibul.hisabflow.ui.screens.tools.BalanceAdjustmentScreen
+import com.rakibul.hisabflow.ui.screens.tools.CurrencyConverterScreen
+import com.rakibul.hisabflow.ui.screens.tools.DateCalculatorScreen
+import com.rakibul.hisabflow.ui.screens.tools.DailySpendingScreen
+import com.rakibul.hisabflow.ui.screens.tools.ExpenseCalculatorScreen
+import com.rakibul.hisabflow.ui.screens.tools.ExportScreen
+import com.rakibul.hisabflow.ui.screens.tools.IncomeCalculatorScreen
+import com.rakibul.hisabflow.ui.screens.tools.LoanCalculatorScreen
+import com.rakibul.hisabflow.ui.screens.tools.MonthlyBudgetScreen
+import com.rakibul.hisabflow.ui.screens.tools.PercentageCalculatorScreen
+import com.rakibul.hisabflow.ui.screens.tools.ProfitLossScreen
+import com.rakibul.hisabflow.ui.screens.tools.QuickAmountScreen
+import com.rakibul.hisabflow.ui.screens.tools.SavingsCalculatorScreen
+import com.rakibul.hisabflow.ui.screens.tools.SplitBillScreen
+import com.rakibul.hisabflow.ui.screens.tools.ToolsScreen
+import com.rakibul.hisabflow.ui.screens.finance.AccountDetailScreen
+import com.rakibul.hisabflow.ui.screens.finance.AccountsScreen
+import com.rakibul.hisabflow.ui.screens.finance.AddAccountScreen
+import com.rakibul.hisabflow.ui.screens.finance.AddChooserSheet
+import com.rakibul.hisabflow.ui.screens.finance.TransactionDetailScreen
+import com.rakibul.hisabflow.ui.screens.finance.TransactionFormMode
+import com.rakibul.hisabflow.ui.screens.finance.TransactionFormScreen
+import com.rakibul.hisabflow.ui.screens.finance.TransactionsScreen
+import com.rakibul.hisabflow.ui.screens.finance.TransferScreen
+import com.rakibul.hisabflow.ui.viewmodel.AccountsViewModel
 import com.rakibul.hisabflow.ui.viewmodel.AnalyticsViewModel
 import com.rakibul.hisabflow.ui.viewmodel.AppViewModelFactory
+import com.rakibul.hisabflow.ui.viewmodel.BackupViewModel
+import com.rakibul.hisabflow.ui.viewmodel.ExportViewModel
 import com.rakibul.hisabflow.ui.viewmodel.BudgetsViewModel
 import com.rakibul.hisabflow.ui.viewmodel.CalendarViewModel
 import com.rakibul.hisabflow.ui.viewmodel.GoalDetailViewModel
@@ -61,7 +97,15 @@ import com.rakibul.hisabflow.ui.viewmodel.LoansViewModel
 import com.rakibul.hisabflow.ui.viewmodel.MainViewModel
 import com.rakibul.hisabflow.ui.viewmodel.NotesViewModel
 import com.rakibul.hisabflow.ui.viewmodel.RemindersViewModel
+import com.rakibul.hisabflow.ui.viewmodel.SearchViewModel
+import com.rakibul.hisabflow.ui.viewmodel.SecurityViewModel
+import com.rakibul.hisabflow.ui.viewmodel.SettingsViewModel
+import com.rakibul.hisabflow.ui.viewmodel.TransactionDetailViewModel
+import com.rakibul.hisabflow.ui.viewmodel.TransactionFormViewModel
+import com.rakibul.hisabflow.ui.viewmodel.TransactionsViewModel
+import com.rakibul.hisabflow.ui.viewmodel.TransferViewModel
 import com.rakibul.hisabflow.ui.viewmodel.SetupViewModel
+import com.rakibul.hisabflow.ui.viewmodel.ToolsViewModel
 
 private val BOTTOM_NAV_ROUTES = setOf(
     Routes.HOME, Routes.TRANSACTIONS, Routes.ANALYTICS, Routes.NOTES
@@ -79,6 +123,16 @@ fun HisabFlowNavHost(
     val setupComplete by mainViewModel.setupComplete.collectAsState()
     val userName by mainViewModel.profile.collectAsState()
     val displayName = userName?.name?.takeIf { it.isNotBlank() } ?: "Friend"
+    val hideBalance by mainViewModel.hideBalance.collectAsState()
+    // Centre Add button opens the glass chooser sheet (income / expense /
+    // transfer / note / quick entry) instead of jumping straight to expense.
+    var showAddChooser by remember { mutableStateOf(false) }
+    val chooserFormViewModel: TransactionFormViewModel = viewModel(factory = factory)
+    // PIN gate (feature/tools-settings): checked once setup is complete.
+    var pinLocked by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(setupComplete) {
+        pinLocked = if (setupComplete) mainViewModel.isPinLockEnabled() else false
+    }
 
     Scaffold(
         bottomBar = {
@@ -96,11 +150,10 @@ fun HisabFlowNavHost(
                         icon = { Icon(Icons.Filled.Receipt, contentDescription = "Transactions") },
                         label = { Text("Transactions") }
                     )
-                    // Centre Add button.
-                    // TODO(HisabFlow): open an add-type chooser (income / expense / transfer).
+                    // Centre Add button: open the chooser sheet.
                     Box(Modifier.padding(horizontal = 4.dp)) {
                         FloatingActionButton(
-                            onClick = { navController.navigate(Routes.ADD_EXPENSE) },
+                            onClick = { showAddChooser = true },
                             shape = CircleShape,
                             modifier = Modifier.size(56.dp)
                         ) { Icon(Icons.Filled.Add, contentDescription = "Add") }
@@ -121,6 +174,16 @@ fun HisabFlowNavHost(
             }
         }
     ) { innerPadding ->
+        if (showAddChooser) {
+            AddChooserSheet(
+                formViewModel = chooserFormViewModel,
+                onDismiss = { showAddChooser = false },
+                onAddIncome = { navController.navigate(Routes.ADD_INCOME) },
+                onAddExpense = { navController.navigate(Routes.ADD_EXPENSE) },
+                onTransfer = { navController.navigate(Routes.TRANSFER) },
+                onAddNote = { navController.navigate(Routes.ADD_NOTE) }
+            )
+        }
         NavHost(
             navController = navController,
             startDestination = Routes.SPLASH,
@@ -130,9 +193,14 @@ fun HisabFlowNavHost(
                 SplashScreen(
                     setupComplete = setupComplete,
                     onFinished = { done ->
-                        // TODO(HisabFlow): if a PIN lock is enabled, route to
-                        // the lock screen here instead of straight to home.
-                        navController.navigate(if (done) Routes.HOME else Routes.WELCOME) {
+                        // PIN gate: when a PIN is set, go to the lock screen
+                        // instead of straight to home.
+                        val dest = when {
+                            !done -> Routes.WELCOME
+                            pinLocked == true -> Routes.LOCK
+                            else -> Routes.HOME
+                        }
+                        navController.navigate(dest) {
                             popUpTo(Routes.SPLASH) { inclusive = true }
                         }
                     }
@@ -152,20 +220,69 @@ fun HisabFlowNavHost(
                     }
                 }
             }
+            composable(Routes.LOCK) {
+                val securityViewModel: SecurityViewModel = viewModel(factory = factory)
+                LockScreen(securityViewModel) {
+                    navController.navigate(Routes.HOME) {
+                        popUpTo(Routes.LOCK) { inclusive = true }
+                    }
+                }
+            }
             composable(Routes.HOME) {
                 val homeViewModel: HomeViewModel = viewModel(factory = factory)
-                HomeScreen(homeViewModel, displayName)
+                HomeScreen(homeViewModel, displayName, hideBalance = hideBalance)
             }
-            // --- Remaining placeholders (other scopes) ---
-            // TODO(HisabFlow): replace each ComingSoonScreen with the real screen.
-            composable(Routes.TRANSACTIONS) { ComingSoonScreen("Transactions") }
+            // --- Core finance screens (feature/core-finance) ---
+            composable(Routes.TRANSACTIONS) {
+                val transactionsViewModel: TransactionsViewModel = viewModel(factory = factory)
+                TransactionsScreen(
+                    viewModel = transactionsViewModel,
+                    onTransactionClick = { id -> navController.navigate(Routes.transactionDetail(id)) }
+                )
+            }
             composable(
                 Routes.TRANSACTION_DETAIL,
                 arguments = listOf(navArgument("id") { type = NavType.LongType })
-            ) { ComingSoonScreen("Transaction Detail") }
-            composable(Routes.ADD_INCOME) { ComingSoonScreen("Add Income") }
-            composable(Routes.ADD_EXPENSE) { ComingSoonScreen("Add Expense") }
-            composable(Routes.TRANSFER) { ComingSoonScreen("Transfer") }
+            ) { backStackEntry ->
+                val transactionId = backStackEntry.arguments?.getLong("id") ?: 0L
+                val detailViewModel: TransactionDetailViewModel = viewModel(factory = factory)
+                val formViewModel: TransactionFormViewModel = viewModel(factory = factory)
+                TransactionDetailScreen(
+                    detailViewModel = detailViewModel,
+                    formViewModel = formViewModel,
+                    transactionId = transactionId,
+                    onBack = { navController.popBackStack() },
+                    onDuplicated = { newId -> navController.navigate(Routes.transactionDetail(newId)) }
+                )
+            }
+            composable(Routes.ADD_INCOME) { backStackEntry ->
+                val formViewModel: TransactionFormViewModel = viewModel(factory = factory)
+                TransactionFormScreen(
+                    viewModel = formViewModel,
+                    mode = TransactionFormMode.ADD_INCOME,
+                    prefillDateMillis = backStackEntry.savedStateHandle.get<Long>("prefillDateMillis"),
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.ADD_EXPENSE) { backStackEntry ->
+                val formViewModel: TransactionFormViewModel = viewModel(factory = factory)
+                TransactionFormScreen(
+                    viewModel = formViewModel,
+                    mode = TransactionFormMode.ADD_EXPENSE,
+                    prefillDateMillis = backStackEntry.savedStateHandle.get<Long>("prefillDateMillis"),
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.TRANSFER) {
+                val transferViewModel: TransferViewModel = viewModel(factory = factory)
+                TransferScreen(
+                    viewModel = transferViewModel,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
             composable(Routes.ANALYTICS) {
                 val analyticsViewModel: AnalyticsViewModel = viewModel(factory = factory)
                 AnalyticsScreen(analyticsViewModel)
@@ -203,11 +320,30 @@ fun HisabFlowNavHost(
                     onNoteClick = { id -> navController.navigate(Routes.noteDetail(id)) }
                 )
             }
-            composable(Routes.ACCOUNTS) { ComingSoonScreen("Accounts") }
+            composable(Routes.ACCOUNTS) {
+                val accountsViewModel: AccountsViewModel = viewModel(factory = factory)
+                AccountsScreen(
+                    viewModel = accountsViewModel,
+                    onAccountClick = { id -> navController.navigate(Routes.accountDetail(id)) },
+                    onAddAccount = { navController.navigate(Routes.ADD_ACCOUNT) }
+                )
+            }
             composable(
                 Routes.ACCOUNT_DETAIL,
                 arguments = listOf(navArgument("id") { type = NavType.LongType })
-            ) { ComingSoonScreen("Account Detail") }
+            ) { backStackEntry ->
+                val accountId = backStackEntry.arguments?.getLong("id") ?: 0L
+                val accountsViewModel: AccountsViewModel = viewModel(factory = factory)
+                AccountDetailScreen(
+                    viewModel = accountsViewModel,
+                    accountId = accountId,
+                    onBack = { navController.popBackStack() },
+                    onTransactionClick = { id -> navController.navigate(Routes.transactionDetail(id)) },
+                    onDeleted = { navController.popBackStack() }
+                )
+            }
+            // No dedicated Categories screen yet: categories are created and
+            // managed from the income/expense form (New Category dialog).
             composable(Routes.CATEGORIES) { ComingSoonScreen("Categories") }
             composable(Routes.BUDGETS) {
                 val budgetsViewModel: BudgetsViewModel = viewModel(factory = factory)
@@ -254,13 +390,106 @@ fun HisabFlowNavHost(
                     onEditReminder = { id -> navController.navigate(Routes.reminderEdit(id)) }
                 )
             }
-            composable(Routes.SEARCH) { ComingSoonScreen("Search") }
-            composable(Routes.TOOLS) { ComingSoonScreen("Tools") }
-            composable(Routes.EXPORT) { ComingSoonScreen("Export") }
-            composable(Routes.BACKUP) { ComingSoonScreen("Backup") }
-            composable(Routes.SECURITY) { ComingSoonScreen("Security") }
-            composable(Routes.SETTINGS) { ComingSoonScreen("Settings") }
-            composable(Routes.ABOUT) { ComingSoonScreen("About") }
+            // --- Tools / Export / Backup / Security / Settings / About
+            // (feature/tools-settings). ---
+            composable(Routes.SEARCH) {
+                val searchViewModel: SearchViewModel = viewModel(factory = factory)
+                SearchScreen(
+                    viewModel = searchViewModel,
+                    onBack = { navController.popBackStack() },
+                    onTransactionClick = { id ->
+                        navController.navigate(Routes.transactionDetail(id))
+                    },
+                    onNoteClick = { id -> navController.navigate(Routes.noteDetail(id)) },
+                    onAccountClick = { id -> navController.navigate(Routes.accountDetail(id)) },
+                    onCategoryClick = { navController.navigate(Routes.CATEGORIES) }
+                )
+            }
+            composable(Routes.TOOLS) {
+                ToolsScreen(
+                    onBack = { navController.popBackStack() },
+                    onToolClick = { route -> navController.navigate(route) }
+                )
+            }
+            composable(Routes.TOOL_EXPENSE) {
+                val toolsViewModel: ToolsViewModel = viewModel(factory = factory)
+                ExpenseCalculatorScreen(toolsViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.TOOL_INCOME) {
+                val toolsViewModel: ToolsViewModel = viewModel(factory = factory)
+                IncomeCalculatorScreen(toolsViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.TOOL_PERCENT) {
+                val toolsViewModel: ToolsViewModel = viewModel(factory = factory)
+                PercentageCalculatorScreen(toolsViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.TOOL_SPLIT) {
+                val toolsViewModel: ToolsViewModel = viewModel(factory = factory)
+                SplitBillScreen(toolsViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.TOOL_SAVINGS) {
+                val toolsViewModel: ToolsViewModel = viewModel(factory = factory)
+                SavingsCalculatorScreen(toolsViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.TOOL_DAILY) {
+                val toolsViewModel: ToolsViewModel = viewModel(factory = factory)
+                DailySpendingScreen(toolsViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.TOOL_BUDGET) {
+                val toolsViewModel: ToolsViewModel = viewModel(factory = factory)
+                MonthlyBudgetScreen(toolsViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.TOOL_LOAN) {
+                val toolsViewModel: ToolsViewModel = viewModel(factory = factory)
+                LoanCalculatorScreen(toolsViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.TOOL_PROFIT) {
+                val toolsViewModel: ToolsViewModel = viewModel(factory = factory)
+                ProfitLossScreen(toolsViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.TOOL_DATE) {
+                DateCalculatorScreen { navController.popBackStack() }
+            }
+            composable(Routes.TOOL_CURRENCY) {
+                val toolsViewModel: ToolsViewModel = viewModel(factory = factory)
+                CurrencyConverterScreen(toolsViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.TOOL_QUICK) {
+                val toolsViewModel: ToolsViewModel = viewModel(factory = factory)
+                QuickAmountScreen(toolsViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.TOOL_BALANCE) {
+                val toolsViewModel: ToolsViewModel = viewModel(factory = factory)
+                BalanceAdjustmentScreen(toolsViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.EXPORT) {
+                val exportViewModel: ExportViewModel = viewModel(factory = factory)
+                ExportScreen(exportViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.BACKUP) {
+                val backupViewModel: BackupViewModel = viewModel(factory = factory)
+                BackupScreen(backupViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.SECURITY) {
+                val securityViewModel: SecurityViewModel = viewModel(factory = factory)
+                SecurityScreen(securityViewModel) { navController.popBackStack() }
+            }
+            composable(Routes.SETTINGS) {
+                val settingsViewModel: SettingsViewModel = viewModel(factory = factory)
+                SettingsScreen(
+                    viewModel = settingsViewModel,
+                    onBack = { navController.popBackStack() },
+                    onNavigate = { route -> navController.navigate(route) },
+                    onDataCleared = {
+                        navController.navigate(Routes.WELCOME) {
+                            popUpTo(Routes.HOME) { inclusive = true }
+                        }
+                    }
+                )
+            }
+            composable(Routes.ABOUT) {
+                AboutScreen { navController.popBackStack() }
+            }
             composable(Routes.ADD_NOTE) { backStackEntry ->
                 val notesViewModel: NotesViewModel = viewModel(factory = factory)
                 AddNoteScreen(
@@ -284,7 +513,14 @@ fun HisabFlowNavHost(
                     onSaved = { navController.popBackStack() }
                 )
             }
-            composable(Routes.ADD_ACCOUNT) { ComingSoonScreen("Add Account") }
+            composable(Routes.ADD_ACCOUNT) {
+                val accountsViewModel: AccountsViewModel = viewModel(factory = factory)
+                AddAccountScreen(
+                    viewModel = accountsViewModel,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
             composable(Routes.ADD_CATEGORY) { ComingSoonScreen("Add Category") }
             composable(Routes.ADD_BUDGET) {
                 val budgetsViewModel: BudgetsViewModel = viewModel(factory = factory)
