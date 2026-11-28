@@ -54,7 +54,7 @@ fun WalletArt(modifier: Modifier = Modifier.size(120.dp)) {
         drawRoundRect(
             color = Color(0xFF7B2FFF).copy(alpha = 0.22f),
             topLeft = bodyTopLeft - Offset(w * 0.03f, h * 0.03f),
-            size = bodySize + Size(w * 0.06f, h * 0.06f),
+            size = Size(bodySize.width + w * 0.06f, bodySize.height + h * 0.06f),
             cornerRadius = CornerRadius(w * 0.10f)
         )
 
