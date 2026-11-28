@@ -4,7 +4,7 @@ A complete Android money-manager app: income, expenses, transfers, budgets,
 savings goals, loans, reminders, financial notes, analytics and more — fully
 offline, with a PIN lock and 13 themes.
 
-> **v1.2.0 — AI Assistant, colorful multi-page PDF, report customization.**
+> **v1.3.0 — Onboarding bug fixed, global menu, Transactions/Share redesign, 3 PDF styles, SMS import, new tools + icon.**
 > Settings now has an AI Assistant (OpenRouter / Google / custom provider,
 > free-model picker, Bengali+English chat that adds transactions — with a
 > fully offline local parser that works with no API key), a Backup & Restore
