@@ -179,8 +179,8 @@ class AiAssistantViewModel(
                             )
                         )
                     } else {
-                        val amount = parseTakaToMinor(entry.amountText) ?: run { skipped++; continue }
-                        if (amount <= 0) { skipped++; continue }
+                        val amount = parseTakaToMinor(entry.amountText)
+                        if (amount == null || amount <= 0) { skipped++; continue }
                         val categoryId = entry.categoryName?.let { name ->
                             categories.firstOrNull {
                                 it.name.equals(name, ignoreCase = true) && it.type == entry.type

@@ -7,8 +7,8 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.rakibul.hisabflow.domain.FinanceCalculator
-import com.rakibul.hisabflow.ui.viewmodel.BudgetRow
-import com.rakibul.hisabflow.ui.viewmodel.GoalRow
+import com.rakibul.hisabflow.ui.viewmodel.ReportBudgetRow
+import com.rakibul.hisabflow.ui.viewmodel.ReportGoalRow
 import com.rakibul.hisabflow.ui.viewmodel.MonthReportData
 import com.rakibul.hisabflow.ui.viewmodel.NoteRow
 import com.rakibul.hisabflow.ui.viewmodel.ShareReportData
@@ -501,7 +501,7 @@ object PdfReportGenerator {
         }
     }
 
-    private fun budgetRows(budgets: List<BudgetRow>, currencySymbol: String): List<PdfRow> {
+    private fun budgetRows(budgets: List<ReportBudgetRow>, currencySymbol: String): List<PdfRow> {
         val rows = mutableListOf<PdfRow>()
         rows += HeaderRow("Budgets", SECTION_ORANGE.toInt())
         if (budgets.isEmpty()) {
@@ -527,7 +527,7 @@ object PdfReportGenerator {
         return rows
     }
 
-    private fun goalRows(goals: List<GoalRow>, currencySymbol: String): List<PdfRow> {
+    private fun goalRows(goals: List<ReportGoalRow>, currencySymbol: String): List<PdfRow> {
         val rows = mutableListOf<PdfRow>()
         rows += HeaderRow("Goals", SECTION_PURPLE.toInt())
         if (goals.isEmpty()) {

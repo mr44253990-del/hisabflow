@@ -57,8 +57,8 @@ data class ShareReportData(
     val topTransactions: List<com.rakibul.hisabflow.util.ReportTransactionRow>,
     val monthlyTrend: List<MonthlyTrendPoint> = emptyList(),
     val monthPages: List<MonthReportData> = emptyList(),
-    val budgetRows: List<BudgetRow> = emptyList(),
-    val goalRows: List<GoalRow> = emptyList(),
+    val budgetRows: List<ReportBudgetRow> = emptyList(),
+    val goalRows: List<ReportGoalRow> = emptyList(),
     val noteRows: List<NoteRow> = emptyList()
 )
 
@@ -90,7 +90,7 @@ data class MonthReportData(
 )
 
 /** One budget in scope: limit vs what was actually spent. */
-data class BudgetRow(
+data class ReportBudgetRow(
     val categoryName: String,
     val monthKey: String,
     val limitMinor: Long,
@@ -99,7 +99,7 @@ data class BudgetRow(
 )
 
 /** One savings goal: target vs saved so far. */
-data class GoalRow(
+data class ReportGoalRow(
     val name: String,
     val targetMinor: Long,
     val savedMinor: Long,
@@ -398,7 +398,7 @@ class ExportViewModel(
         monthKeys: Set<String>,
         filteredTxs: List<Transaction>,
         categories: Map<Long, Category>
-    ): List<BudgetRow> {
+    ): List<ReportBudgetRow> {
         val repo = budgetRepository ?: return emptyList()
         val budgets = repo.getAll().first().filter { it.monthKey in monthKeys }
         return budgets.map { budget ->
@@ -408,7 +408,7 @@ class ExportViewModel(
                         DateUtils.monthKey(it.dateEpochMillis) == budget.monthKey
                 }.sumOf { it.amountMinor }
             val category = categories[budget.categoryId]
-            BudgetRow(
+            ReportBudgetRow(
                 categoryName = category?.name ?: "Uncategorized",
                 monthKey = budget.monthKey,
                 limitMinor = budget.limitMinor,
@@ -418,10 +418,10 @@ class ExportViewModel(
         }.sortedWith(compareBy({ it.monthKey }, { it.categoryName })).take(20)
     }
 
-    private suspend fun loadGoalRows(): List<GoalRow> {
+    private suspend fun loadGoalRows(): List<ReportGoalRow> {
         val repo = goalRepository ?: return emptyList()
         return repo.getAllGoals().first().take(20).map { goal ->
-            GoalRow(
+            ReportGoalRow(
                 name = goal.name,
                 targetMinor = goal.targetMinor,
                 savedMinor = repo.sumContributions(goal.id).first(),

@@ -2,6 +2,7 @@ package com.rakibul.hisabflow.data.ai
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToLong
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
@@ -248,8 +249,8 @@ class CloudAiClient {
                     ?: return@mapNotNull null
                 if (amountTaka <= 0) return@mapNotNull null
                 // Taka -> minor units (round to the nearest paisa).
-                val minor = kotlin.math.roundToLong(amountTaka * 100)
-                    .let { if (it > 0) it else return@mapNotNull null }
+                val minor = (amountTaka * 100).roundToLong()
+                if (minor <= 0) return@mapNotNull null
                 val type = obj.str("type")?.uppercase() ?: "EXPENSE"
                 val dateStr = obj.str("date")
                 val dateMillis = parseIsoDate(dateStr, nowMillis)
