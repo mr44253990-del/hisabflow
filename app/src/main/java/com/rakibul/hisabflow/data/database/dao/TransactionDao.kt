@@ -34,6 +34,13 @@ interface TransactionDao {
     @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM transactions WHERE deletedAt IS NULL AND type = :type AND dateEpochMillis BETWEEN :start AND :end")
     fun sumByTypeAndRange(type: String, start: Long, end: Long): Flow<Long>
 
+    @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM transactions WHERE deletedAt IS NULL AND type = :type AND categoryId = :categoryId AND dateEpochMillis BETWEEN :start AND :end")
+    fun sumByCategoryAndRange(categoryId: Long, type: String, start: Long, end: Long): Flow<Long>
+
+    /** Finds the single TRANSFER leg that records one goal contribution. */
+    @Query("SELECT * FROM transactions WHERE reference = :reference LIMIT 1")
+    suspend fun getByReferenceOnce(reference: String): Transaction?
+
     @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM transactions WHERE deletedAt IS NULL AND type = :type AND accountId = :accountId")
     fun sumByTypeAndAccount(type: String, accountId: Long): Flow<Long>
 

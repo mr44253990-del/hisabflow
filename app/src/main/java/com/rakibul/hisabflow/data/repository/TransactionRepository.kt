@@ -15,6 +15,10 @@ class TransactionRepository(private val dao: TransactionDao) {
     fun getByCategory(categoryId: Long): Flow<List<Transaction>> = dao.getByCategory(categoryId)
     fun getByType(type: String): Flow<List<Transaction>> = dao.getByType(type)
     fun sumByTypeAndRange(type: String, start: Long, end: Long): Flow<Long> = dao.sumByTypeAndRange(type, start, end)
+    fun sumByCategoryAndRange(categoryId: Long, type: String, start: Long, end: Long): Flow<Long> =
+        dao.sumByCategoryAndRange(categoryId, type, start, end)
+    suspend fun getByReferenceOnce(reference: String): Transaction? = dao.getByReferenceOnce(reference)
+    suspend fun deleteTransaction(transaction: Transaction) = dao.delete(transaction)
     fun search(query: String): Flow<List<Transaction>> = dao.search(query)
     fun getDeleted(): Flow<List<Transaction>> = dao.getDeleted()
 

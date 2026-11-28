@@ -17,6 +17,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -35,9 +36,31 @@ import com.rakibul.hisabflow.ui.screens.InitialSetupScreen
 import com.rakibul.hisabflow.ui.screens.PermissionSetupScreen
 import com.rakibul.hisabflow.ui.screens.SplashScreen
 import com.rakibul.hisabflow.ui.screens.WelcomeScreen
+import com.rakibul.hisabflow.ui.screens.analytics.AnalyticsScreen
+import com.rakibul.hisabflow.ui.screens.calendar.CalendarScreen
+import com.rakibul.hisabflow.ui.screens.notes.AddNoteScreen
+import com.rakibul.hisabflow.ui.screens.notes.NoteDetailScreen
+import com.rakibul.hisabflow.ui.screens.notes.NotesScreen
+import com.rakibul.hisabflow.ui.screens.planning.AddBudgetScreen
+import com.rakibul.hisabflow.ui.screens.planning.AddGoalScreen
+import com.rakibul.hisabflow.ui.screens.planning.AddLoanScreen
+import com.rakibul.hisabflow.ui.screens.planning.AddReminderScreen
+import com.rakibul.hisabflow.ui.screens.planning.BudgetsScreen
+import com.rakibul.hisabflow.ui.screens.planning.GoalDetailScreen
+import com.rakibul.hisabflow.ui.screens.planning.GoalsScreen
+import com.rakibul.hisabflow.ui.screens.planning.LoansScreen
+import com.rakibul.hisabflow.ui.screens.planning.RemindersScreen
+import com.rakibul.hisabflow.ui.viewmodel.AnalyticsViewModel
 import com.rakibul.hisabflow.ui.viewmodel.AppViewModelFactory
+import com.rakibul.hisabflow.ui.viewmodel.BudgetsViewModel
+import com.rakibul.hisabflow.ui.viewmodel.CalendarViewModel
+import com.rakibul.hisabflow.ui.viewmodel.GoalDetailViewModel
+import com.rakibul.hisabflow.ui.viewmodel.GoalsViewModel
 import com.rakibul.hisabflow.ui.viewmodel.HomeViewModel
+import com.rakibul.hisabflow.ui.viewmodel.LoansViewModel
 import com.rakibul.hisabflow.ui.viewmodel.MainViewModel
+import com.rakibul.hisabflow.ui.viewmodel.NotesViewModel
+import com.rakibul.hisabflow.ui.viewmodel.RemindersViewModel
 import com.rakibul.hisabflow.ui.viewmodel.SetupViewModel
 
 private val BOTTOM_NAV_ROUTES = setOf(
@@ -133,7 +156,7 @@ fun HisabFlowNavHost(
                 val homeViewModel: HomeViewModel = viewModel(factory = factory)
                 HomeScreen(homeViewModel, displayName)
             }
-            // --- Real screens end here. Everything below is a placeholder ---
+            // --- Remaining placeholders (other scopes) ---
             // TODO(HisabFlow): replace each ComingSoonScreen with the real screen.
             composable(Routes.TRANSACTIONS) { ComingSoonScreen("Transactions") }
             composable(
@@ -143,27 +166,94 @@ fun HisabFlowNavHost(
             composable(Routes.ADD_INCOME) { ComingSoonScreen("Add Income") }
             composable(Routes.ADD_EXPENSE) { ComingSoonScreen("Add Expense") }
             composable(Routes.TRANSFER) { ComingSoonScreen("Transfer") }
-            composable(Routes.ANALYTICS) { ComingSoonScreen("Analytics") }
-            composable(Routes.NOTES) { ComingSoonScreen("Notes") }
+            composable(Routes.ANALYTICS) {
+                val analyticsViewModel: AnalyticsViewModel = viewModel(factory = factory)
+                AnalyticsScreen(analyticsViewModel)
+            }
+            composable(Routes.NOTES) {
+                val notesViewModel: NotesViewModel = viewModel(factory = factory)
+                NotesScreen(
+                    viewModel = notesViewModel,
+                    onNoteClick = { id -> navController.navigate(Routes.noteDetail(id)) },
+                    onAddNote = { navController.navigate(Routes.ADD_NOTE) }
+                )
+            }
             composable(
                 Routes.NOTE_DETAIL,
                 arguments = listOf(navArgument("id") { type = NavType.LongType })
-            ) { ComingSoonScreen("Note Detail") }
-            composable(Routes.CALENDAR) { ComingSoonScreen("Calendar") }
+            ) { backStackEntry ->
+                val noteId = backStackEntry.arguments?.getLong("id") ?: 0L
+                val notesViewModel: NotesViewModel = viewModel(factory = factory)
+                val notesState by notesViewModel.uiState.collectAsState()
+                NoteDetailScreen(
+                    viewModel = notesViewModel,
+                    noteId = noteId,
+                    currencySymbol = notesState.currencySymbol,
+                    onBack = { navController.popBackStack() },
+                    onEdit = { id -> navController.navigate(Routes.noteEdit(id)) }
+                )
+            }
+            composable(Routes.CALENDAR) {
+                val calendarViewModel: CalendarViewModel = viewModel(factory = factory)
+                CalendarScreen(
+                    viewModel = calendarViewModel,
+                    onAddIncome = { dayMillis -> navigateWithPrefill(navController, Routes.ADD_INCOME, dayMillis) },
+                    onAddExpense = { dayMillis -> navigateWithPrefill(navController, Routes.ADD_EXPENSE, dayMillis) },
+                    onAddNote = { dayMillis -> navigateWithPrefill(navController, Routes.ADD_NOTE, dayMillis) },
+                    onNoteClick = { id -> navController.navigate(Routes.noteDetail(id)) }
+                )
+            }
             composable(Routes.ACCOUNTS) { ComingSoonScreen("Accounts") }
             composable(
                 Routes.ACCOUNT_DETAIL,
                 arguments = listOf(navArgument("id") { type = NavType.LongType })
             ) { ComingSoonScreen("Account Detail") }
             composable(Routes.CATEGORIES) { ComingSoonScreen("Categories") }
-            composable(Routes.BUDGETS) { ComingSoonScreen("Budgets") }
-            composable(Routes.GOALS) { ComingSoonScreen("Goals") }
+            composable(Routes.BUDGETS) {
+                val budgetsViewModel: BudgetsViewModel = viewModel(factory = factory)
+                BudgetsScreen(
+                    viewModel = budgetsViewModel,
+                    onAddBudget = { navController.navigate(Routes.ADD_BUDGET) },
+                    onEditBudget = { id -> navController.navigate(Routes.budgetEdit(id)) }
+                )
+            }
+            composable(Routes.GOALS) {
+                val goalsViewModel: GoalsViewModel = viewModel(factory = factory)
+                GoalsScreen(
+                    viewModel = goalsViewModel,
+                    onGoalClick = { id -> navController.navigate(Routes.goalDetail(id)) },
+                    onAddGoal = { navController.navigate(Routes.ADD_GOAL) }
+                )
+            }
             composable(
                 Routes.GOAL_DETAIL,
                 arguments = listOf(navArgument("id") { type = NavType.LongType })
-            ) { ComingSoonScreen("Goal Detail") }
-            composable(Routes.LOANS) { ComingSoonScreen("Loans") }
-            composable(Routes.REMINDERS) { ComingSoonScreen("Reminders") }
+            ) { backStackEntry ->
+                val goalId = backStackEntry.arguments?.getLong("id") ?: 0L
+                val goalDetailViewModel: GoalDetailViewModel = viewModel(factory = factory)
+                LaunchedEffect(goalId) { goalDetailViewModel.loadGoal(goalId) }
+                GoalDetailScreen(
+                    viewModel = goalDetailViewModel,
+                    onBack = { navController.popBackStack() },
+                    onEdit = { id -> navController.navigate(Routes.goalEdit(id)) }
+                )
+            }
+            composable(Routes.LOANS) {
+                val loansViewModel: LoansViewModel = viewModel(factory = factory)
+                LoansScreen(
+                    viewModel = loansViewModel,
+                    onAddLoan = { navController.navigate(Routes.ADD_LOAN) },
+                    onEditLoan = { id -> navController.navigate(Routes.loanEdit(id)) }
+                )
+            }
+            composable(Routes.REMINDERS) {
+                val remindersViewModel: RemindersViewModel = viewModel(factory = factory)
+                RemindersScreen(
+                    viewModel = remindersViewModel,
+                    onAddReminder = { navController.navigate(Routes.ADD_REMINDER) },
+                    onEditReminder = { id -> navController.navigate(Routes.reminderEdit(id)) }
+                )
+            }
             composable(Routes.SEARCH) { ComingSoonScreen("Search") }
             composable(Routes.TOOLS) { ComingSoonScreen("Tools") }
             composable(Routes.EXPORT) { ComingSoonScreen("Export") }
@@ -171,13 +261,132 @@ fun HisabFlowNavHost(
             composable(Routes.SECURITY) { ComingSoonScreen("Security") }
             composable(Routes.SETTINGS) { ComingSoonScreen("Settings") }
             composable(Routes.ABOUT) { ComingSoonScreen("About") }
-            composable(Routes.ADD_NOTE) { ComingSoonScreen("Add Note") }
+            composable(Routes.ADD_NOTE) { backStackEntry ->
+                val notesViewModel: NotesViewModel = viewModel(factory = factory)
+                AddNoteScreen(
+                    viewModel = notesViewModel,
+                    noteId = null,
+                    prefillDateMillis = backStackEntry.savedStateHandle.get<Long>("prefillDateMillis"),
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+            composable(
+                Routes.ADD_NOTE_EDIT,
+                arguments = listOf(navArgument("noteId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val noteId = backStackEntry.arguments?.getLong("noteId") ?: 0L
+                val notesViewModel: NotesViewModel = viewModel(factory = factory)
+                AddNoteScreen(
+                    viewModel = notesViewModel,
+                    noteId = noteId,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
             composable(Routes.ADD_ACCOUNT) { ComingSoonScreen("Add Account") }
             composable(Routes.ADD_CATEGORY) { ComingSoonScreen("Add Category") }
-            composable(Routes.ADD_BUDGET) { ComingSoonScreen("Add Budget") }
-            composable(Routes.ADD_GOAL) { ComingSoonScreen("Add Goal") }
-            composable(Routes.ADD_REMINDER) { ComingSoonScreen("Add Reminder") }
-            composable(Routes.ADD_LOAN) { ComingSoonScreen("Add Loan") }
+            composable(Routes.ADD_BUDGET) {
+                val budgetsViewModel: BudgetsViewModel = viewModel(factory = factory)
+                AddBudgetScreen(
+                    viewModel = budgetsViewModel,
+                    budgetId = null,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+            composable(
+                Routes.ADD_BUDGET_EDIT,
+                arguments = listOf(navArgument("budgetId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val budgetId = backStackEntry.arguments?.getLong("budgetId") ?: 0L
+                val budgetsViewModel: BudgetsViewModel = viewModel(factory = factory)
+                AddBudgetScreen(
+                    viewModel = budgetsViewModel,
+                    budgetId = budgetId,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.ADD_GOAL) {
+                val goalsViewModel: GoalsViewModel = viewModel(factory = factory)
+                AddGoalScreen(
+                    viewModel = goalsViewModel,
+                    goalId = null,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+            composable(
+                Routes.ADD_GOAL_EDIT,
+                arguments = listOf(navArgument("goalId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val goalId = backStackEntry.arguments?.getLong("goalId") ?: 0L
+                val goalsViewModel: GoalsViewModel = viewModel(factory = factory)
+                AddGoalScreen(
+                    viewModel = goalsViewModel,
+                    goalId = goalId,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.ADD_REMINDER) {
+                val remindersViewModel: RemindersViewModel = viewModel(factory = factory)
+                AddReminderScreen(
+                    viewModel = remindersViewModel,
+                    reminderId = null,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+            composable(
+                Routes.ADD_REMINDER_EDIT,
+                arguments = listOf(navArgument("reminderId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val reminderId = backStackEntry.arguments?.getLong("reminderId") ?: 0L
+                val remindersViewModel: RemindersViewModel = viewModel(factory = factory)
+                AddReminderScreen(
+                    viewModel = remindersViewModel,
+                    reminderId = reminderId,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.ADD_LOAN) {
+                val loansViewModel: LoansViewModel = viewModel(factory = factory)
+                AddLoanScreen(
+                    viewModel = loansViewModel,
+                    loanId = null,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+            composable(
+                Routes.ADD_LOAN_EDIT,
+                arguments = listOf(navArgument("loanId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val loanId = backStackEntry.arguments?.getLong("loanId") ?: 0L
+                val loansViewModel: LoansViewModel = viewModel(factory = factory)
+                AddLoanScreen(
+                    viewModel = loansViewModel,
+                    loanId = loanId,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
         }
+    }
+}
+
+/**
+ * Navigates to [route] and stores the chosen day on the new destination's
+ * SavedStateHandle so the target screen can prefill its date. Best-effort:
+ * the Add Income / Add Expense screens (another scope) must read
+ * "prefillDateMillis" themselves; Add Note already does.
+ */
+private fun navigateWithPrefill(navController: NavHostController, route: String, dayMillis: Long) {
+    navController.navigate(route)
+    runCatching {
+        navController.getBackStackEntry(route).savedStateHandle["prefillDateMillis"] = dayMillis
     }
 }
