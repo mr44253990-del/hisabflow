@@ -55,32 +55,42 @@ class HomeViewModel(
         transactionRepository.getAll().map { it.take(10) }
     private val accounts: Flow<List<Account>> = accountRepository.getActive()
 
+    private data class MoneyTotals(
+        val monthIncome: Long,
+        val monthExpense: Long,
+        val totalIncome: Long,
+        val totalExpense: Long,
+        val todayExpense: Long
+    )
+
+    private val moneyTotals: Flow<MoneyTotals> = combine(
+        monthIncome, monthExpense, totalIncome, totalExpense, todayExpense
+    ) { income, expense, allIncome, allExpense, today ->
+        MoneyTotals(income, expense, allIncome, allExpense, today)
+    }
+
     val uiState: StateFlow<HomeUiState> = combine(
-        monthIncome,
-        monthExpense,
-        totalIncome,
-        totalExpense,
-        todayExpense,
+        moneyTotals,
         recent,
         accounts,
         settingsRepository.currencyCode
-    ) { income, expense, allIncome, allExpense, today, recentList, accountList, currencyCode ->
+    ) { totals, recentList, accountList, currencyCode ->
         // Total balance = sum of opening balances + all-time income - expense.
         // Transfer legs net to zero across accounts, so they are excluded here.
         val opening = accountList.sumOf { it.openingBalanceMinor }
         val total = FinanceCalculator.accountBalance(
             opening = opening,
-            income = allIncome,
-            expense = allExpense,
+            income = totals.totalIncome,
+            expense = totals.totalExpense,
             inTransfers = 0L,
             outTransfers = 0L
         )
         HomeUiState(
             totalBalance = total,
-            monthIncome = income,
-            monthExpense = expense,
-            todayExpense = today,
-            savingsRate = FinanceCalculator.savingsRate(income, expense),
+            monthIncome = totals.monthIncome,
+            monthExpense = totals.monthExpense,
+            todayExpense = totals.todayExpense,
+            savingsRate = FinanceCalculator.savingsRate(totals.monthIncome, totals.monthExpense),
             recentTransactions = recentList,
             accounts = accountList,
             currencySymbol = Currency.fromCode(currencyCode).symbol,

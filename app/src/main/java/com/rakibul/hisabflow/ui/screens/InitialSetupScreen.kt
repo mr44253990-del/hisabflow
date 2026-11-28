@@ -161,7 +161,7 @@ fun InitialSetupScreen(viewModel: SetupViewModel, onDone: () -> Unit) {
             Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
         }
         Spacer(Modifier.height(28.dp))
-        AppButton("Finish Setup") {
+        AppButton("Finish Setup", onClick = {
             if (name.isBlank()) {
                 error = "Please enter your name."
                 return@AppButton
