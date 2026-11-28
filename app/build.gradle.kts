@@ -1,7 +1,6 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
 
@@ -41,6 +40,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+    composeOptions {
+        // Kotlin 1.9.24 pairs with Compose Compiler 1.5.14 (the compose
+        // plugin id only exists from Kotlin 2.0, so it must NOT be applied).
+        kotlinCompilerExtensionVersion = "1.5.14"
     }
 
     packaging {
