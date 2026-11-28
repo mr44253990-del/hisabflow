@@ -66,12 +66,13 @@ fun GlassCard(
     )
 }
 
+/** Primary full-width button. onClick is last so trailing-lambda calls bind to it. */
 @Composable
 fun AppButton(
     text: String,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    onClick: () -> Unit
 ) {
     Button(
         onClick = onClick,
@@ -84,8 +85,8 @@ fun AppButton(
 @Composable
 fun AppOutlineButton(
     text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
 ) {
     OutlinedButton(
         onClick = onClick,

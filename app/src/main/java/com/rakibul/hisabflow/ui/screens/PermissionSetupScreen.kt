@@ -42,9 +42,9 @@ fun PermissionSetupScreen(onContinue: () -> Unit) {
             PermissionRow("👆", "Biometric", "Only if you enable fingerprint unlock in Security.")
         }
         Spacer(Modifier.height(28.dp))
-        AppButton("Continue", onContinue)
+        AppButton("Continue", onClick = onContinue)
         Spacer(Modifier.height(12.dp))
-        AppOutlineButton("Skip for now", onContinue)
+        AppOutlineButton("Skip for now", onClick = onContinue)
     }
 }
 

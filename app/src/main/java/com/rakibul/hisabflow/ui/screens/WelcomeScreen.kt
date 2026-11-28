@@ -51,7 +51,7 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
             FeatureRow("🌙", "8 beautiful themes")
         }
         Spacer(Modifier.height(32.dp))
-        AppButton("Get Started", onGetStarted)
+        AppButton("Get Started", onClick = onGetStarted)
     }
 }
 

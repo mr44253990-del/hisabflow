@@ -60,6 +60,9 @@ class TransactionsViewModel(
         transactionRepository.getAll()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    // Array form of combine (same as AnalyticsViewModel): the typed
+    // 13-parameter combine overload does not resolve here, so the values
+    // arrive as Array<Any?> and are cast back in order.
     val uiState: StateFlow<TransactionsUiState> = combine(
         allTransactions,
         query,
@@ -74,8 +77,21 @@ class TransactionsViewModel(
         categoryRepository.getAll(),
         settingsRepository.currencyCode,
         transactionRepository.getDeleted()
-    ) { all, qRaw, type, categoryId, accountId, minText, maxText, sortBy,
-        limit, accounts, categories, currencyCode, deleted ->
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        val all = values[0] as List<Transaction>
+        val qRaw = values[1] as String
+        val type = values[2] as String?
+        val categoryId = values[3] as Long?
+        val accountId = values[4] as Long?
+        val minText = values[5] as String
+        val maxText = values[6] as String
+        val sortBy = values[7] as TransactionSort
+        val limit = values[8] as Int
+        val accounts = values[9] as List<Account>
+        val categories = values[10] as List<Category>
+        val currencyCode = values[11] as String
+        val deleted = values[12] as List<Transaction>
         val q = qRaw.trim().lowercase()
         val minMinor = minText.toDoubleOrNull()?.let { (it * 100).toLong() }
         val maxMinor = maxText.toDoubleOrNull()?.let { (it * 100).toLong() }
