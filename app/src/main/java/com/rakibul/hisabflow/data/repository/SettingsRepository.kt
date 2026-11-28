@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.rakibul.hisabflow.data.database.dao.AppSettingsDao
@@ -12,7 +13,9 @@ import com.rakibul.hisabflow.data.database.dao.UserProfileDao
 import com.rakibul.hisabflow.data.database.entity.AppSettings
 import com.rakibul.hisabflow.data.database.entity.UserProfile
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "hisabflow_prefs")
 
@@ -32,6 +35,11 @@ class SettingsRepository(
         val KEY_LANGUAGE = stringPreferencesKey("language")
         val KEY_SETUP_COMPLETE = booleanPreferencesKey("setup_complete")
         val KEY_HIDE_BALANCE = booleanPreferencesKey("hide_balance")
+        val KEY_RECENT_SEARCHES = stringPreferencesKey("recent_searches_json")
+        val KEY_DAILY_SUMMARY = booleanPreferencesKey("notify_daily_summary")
+        val KEY_BUDGET_ALERTS = booleanPreferencesKey("notify_budget_alerts")
+        val KEY_PAYMENT_REMINDERS = booleanPreferencesKey("notify_payment_reminders")
+        val KEY_MONTH_START_DAY = intPreferencesKey("financial_month_start_day")
     }
 
     val theme: Flow<String> = context.dataStore.data.map { it[KEY_THEME] ?: "Midnight Black" }
@@ -39,6 +47,26 @@ class SettingsRepository(
     val language: Flow<String> = context.dataStore.data.map { it[KEY_LANGUAGE] ?: "en" }
     val setupComplete: Flow<Boolean> = context.dataStore.data.map { it[KEY_SETUP_COMPLETE] ?: false }
     val hideBalance: Flow<Boolean> = context.dataStore.data.map { it[KEY_HIDE_BALANCE] ?: false }
+
+    /** Last 10 search queries, most recent first. */
+    val recentSearches: Flow<List<String>> = context.dataStore.data.map { prefs ->
+        val json = prefs[KEY_RECENT_SEARCHES] ?: return@map emptyList<String>()
+        try {
+            val arr = JSONArray(json)
+            (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    val dailySummaryEnabled: Flow<Boolean> =
+        context.dataStore.data.map { it[KEY_DAILY_SUMMARY] ?: true }
+    val budgetAlertsEnabled: Flow<Boolean> =
+        context.dataStore.data.map { it[KEY_BUDGET_ALERTS] ?: true }
+    val paymentRemindersEnabled: Flow<Boolean> =
+        context.dataStore.data.map { it[KEY_PAYMENT_REMINDERS] ?: true }
+    val monthStartDay: Flow<Int> =
+        context.dataStore.data.map { (it[KEY_MONTH_START_DAY] ?: 1).coerceIn(1, 28) }
 
     val appSettings: Flow<AppSettings?> = settingsDao.getSettings()
     val profile: Flow<UserProfile?> = profileDao.getProfile()
@@ -61,6 +89,41 @@ class SettingsRepository(
 
     suspend fun setHideBalance(hide: Boolean) {
         context.dataStore.edit { it[KEY_HIDE_BALANCE] = hide }
+    }
+
+    suspend fun addRecentSearch(query: String) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return
+        val current = recentSearches.first().toMutableList()
+        current.remove(trimmed)
+        current.add(0, trimmed)
+        val json = JSONArray(current.take(10)).toString()
+        context.dataStore.edit { it[KEY_RECENT_SEARCHES] = json }
+    }
+
+    suspend fun clearRecentSearches() {
+        context.dataStore.edit { it.remove(KEY_RECENT_SEARCHES) }
+    }
+
+    suspend fun setDailySummary(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_DAILY_SUMMARY] = enabled }
+    }
+
+    suspend fun setBudgetAlerts(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_BUDGET_ALERTS] = enabled }
+    }
+
+    suspend fun setPaymentReminders(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_PAYMENT_REMINDERS] = enabled }
+    }
+
+    suspend fun setMonthStartDay(day: Int) {
+        context.dataStore.edit { it[KEY_MONTH_START_DAY] = day.coerceIn(1, 28) }
+    }
+
+    /** Wipes all DataStore preferences (used by Settings "Clear all data"). */
+    suspend fun clearAllPreferences() {
+        context.dataStore.edit { it.clear() }
     }
 
     suspend fun saveProfile(profile: UserProfile) = profileDao.insert(profile)

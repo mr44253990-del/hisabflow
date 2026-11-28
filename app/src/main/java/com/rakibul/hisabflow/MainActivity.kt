@@ -9,7 +9,12 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModelProvider
 import com.rakibul.hisabflow.data.database.DatabaseProvider
 import com.rakibul.hisabflow.data.repository.AccountRepository
+import com.rakibul.hisabflow.data.repository.BudgetRepository
 import com.rakibul.hisabflow.data.repository.CategoryRepository
+import com.rakibul.hisabflow.data.repository.GoalRepository
+import com.rakibul.hisabflow.data.repository.LoanRepository
+import com.rakibul.hisabflow.data.repository.NoteRepository
+import com.rakibul.hisabflow.data.repository.ReminderRepository
 import com.rakibul.hisabflow.data.repository.SettingsRepository
 import com.rakibul.hisabflow.data.repository.TransactionRepository
 import com.rakibul.hisabflow.ui.navigation.HisabFlowNavHost
@@ -27,9 +32,16 @@ class MainActivity : ComponentActivity() {
         val transactionRepository = TransactionRepository(db.transactionDao())
         val accountRepository = AccountRepository(db.accountDao(), db.transactionDao())
         val categoryRepository = CategoryRepository(db.categoryDao(), db.accountDao())
+        val budgetRepository = BudgetRepository(db.budgetDao())
+        val goalRepository = GoalRepository(db.goalDao())
+        val loanRepository = LoanRepository(db.loanDao())
+        val noteRepository = NoteRepository(db.noteDao())
+        val reminderRepository = ReminderRepository(db.reminderDao())
 
         val factory = AppViewModelFactory(
-            settingsRepository, transactionRepository, accountRepository, categoryRepository
+            settingsRepository, transactionRepository, accountRepository, categoryRepository,
+            budgetRepository, goalRepository, loanRepository, noteRepository, reminderRepository,
+            db, applicationContext
         )
         val mainViewModel = ViewModelProvider(this, factory)[MainViewModel::class.java]
 
