@@ -57,7 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.rakibul.hisabflow.ui.components.EmptyState
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.GlassPill
-import com.rakibul.hisabflow.ui.components.ShareReportButton
+import com.rakibul.hisabflow.ui.components.ShareIconButton
 import com.rakibul.hisabflow.ui.components.WalletArt
 import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.HomeViewModel
@@ -167,6 +167,11 @@ fun HomeScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
+                                Spacer(Modifier.weight(1f))
+                                // Small circular share button at the top-right
+                                // edge of the balance card, aligned with the
+                                // eye toggle. Opens the same share dialog.
+                                ShareIconButton(onClick = onShareClick)
                             }
                             if (balanceHidden) {
                                 Text(
@@ -208,8 +213,6 @@ fun HomeScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(4.dp))
-                ShareReportButton(onClick = onShareClick)
             }
             // Compact accounts summary (the full list lives on the Accounts screen).
             if ("accounts" in state.visibleSections) {

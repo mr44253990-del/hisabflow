@@ -1,7 +1,10 @@
 package com.rakibul.hisabflow.ui.screens.finance
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,12 +13,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -31,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rakibul.hisabflow.data.database.entity.Transaction
@@ -38,13 +46,42 @@ import com.rakibul.hisabflow.ui.components.AppOutlineButton
 import com.rakibul.hisabflow.ui.components.ConfirmDialog
 import com.rakibul.hisabflow.ui.components.EmptyState
 import com.rakibul.hisabflow.ui.components.GlassCard
+import com.rakibul.hisabflow.ui.components.GlassPill
+import com.rakibul.hisabflow.ui.components.NeonGlassCard
 import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.TransactionSort
 import com.rakibul.hisabflow.ui.viewmodel.TransactionsViewModel
 import com.rakibul.hisabflow.util.DateUtils
 import com.rakibul.hisabflow.util.formatMoney
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
-/** One row: category icon, title, category, date/time, account, signed amount. */
+private val IncomeGreen = Color(0xFF22C55E)
+private val IncomeCyan = Color(0xFF22D3EE)
+private val ExpensePink = Color(0xFFF43F5E)
+
+/** Bengali weekday name for a [Calendar.DAY_OF_WEEK] value (1 = Sunday). */
+fun bengaliWeekdayName(dayOfWeek: Int): String = when (dayOfWeek) {
+    Calendar.SUNDAY -> "রবিবার"
+    Calendar.MONDAY -> "সোমবার"
+    Calendar.TUESDAY -> "মঙ্গলবার"
+    Calendar.WEDNESDAY -> "বুধবার"
+    Calendar.THURSDAY -> "বৃহস্পতিবার"
+    Calendar.FRIDAY -> "শুক্রবার"
+    Calendar.SATURDAY -> "শনিবার"
+    else -> ""
+}
+
+private fun englishWeekday(dayStartMillis: Long): String =
+    SimpleDateFormat("EEEE", Locale.ENGLISH).format(java.util.Date(dayStartMillis))
+
+private fun bengaliWeekday(dayStartMillis: Long): String {
+    val cal = Calendar.getInstance().apply { timeInMillis = dayStartMillis }
+    return bengaliWeekdayName(cal.get(Calendar.DAY_OF_WEEK))
+}
+
+/** One row: category icon in a tinted circle, title, category, time, account, signed amount pill. */
 @Composable
 fun TransactionRow(
     transaction: Transaction,
@@ -56,22 +93,35 @@ fun TransactionRow(
     currencySymbol: String,
     onClick: () -> Unit
 ) {
+    val accent = (categoryColor ?: 0xFF7C5CFF.toInt()).let { Color(it) }
+    val amountColor = when (transaction.type) {
+        "INCOME" -> IncomeGreen
+        "EXPENSE" -> ExpensePink
+        else -> MaterialTheme.colorScheme.onSurface
+    }
     GlassCard(Modifier.fillMaxWidth().clickable { onClick() }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = if (transaction.type == "TRANSFER") Icons.Filled.SwapHoriz
-                else iconForKey(categoryIconKey ?: "tag"),
-                contentDescription = null,
-                tint = (categoryColor ?: 0xFF7C5CFF.toInt()).let { Color(it) },
-                modifier = Modifier.size(28.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(accent.copy(alpha = 0.16f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (transaction.type == "TRANSFER") Icons.Filled.SwapHoriz
+                    else iconForKey(categoryIconKey ?: "tag"),
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(transaction.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 Text(
                     buildString {
                         append(categoryName ?: transaction.type)
                         if (transaction.type == "TRANSFER" && toAccountName != null) {
-                            append(" → $toAccountName")
+                            append(" to $toAccountName")
                         }
                         append(" · ${formatDateTime(transaction.dateEpochMillis)}")
                     },
@@ -86,19 +136,121 @@ fun TransactionRow(
                     )
                 }
             }
+            Spacer(Modifier.width(8.dp))
+            // Colourful signed amount pill: green/cyan for income, pink/red for expense.
+            Box(
+                modifier = Modifier.background(
+                    amountColor.copy(alpha = 0.14f),
+                    RoundedCornerShape(12.dp)
+                ).padding(horizontal = 10.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = when (transaction.type) {
+                        "INCOME" -> "+${formatMoney(transaction.amountMinor, currencySymbol)}"
+                        "EXPENSE" -> "-${formatMoney(transaction.amountMinor, currencySymbol)}"
+                        else -> formatMoney(transaction.amountMinor, currencySymbol)
+                    },
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    color = amountColor
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Date-group header: date label ("Today" / "Yesterday" / "Mon, 24 Nov 2026")
+ * with the English weekday, the Bengali weekday underneath, and the
+ * per-day running balance (cumulative net up to and including this day)
+ * on the line below the date.
+ */
+@Composable
+private fun DayGroupHeader(
+    dayStart: Long,
+    runningBalanceMinor: Long?,
+    currencySymbol: String,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = when (transaction.type) {
-                    "INCOME" -> "+${formatMoney(transaction.amountMinor, currencySymbol)}"
-                    "EXPENSE" -> "-${formatMoney(transaction.amountMinor, currencySymbol)}"
-                    else -> formatMoney(transaction.amountMinor, currencySymbol)
-                },
+                dayHeaderLabel(dayStart),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                englishWeekday(dayStart),
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+            )
+        }
+        Spacer(Modifier.height(2.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                bengaliWeekday(dayStart),
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
-                color = when (transaction.type) {
-                    "INCOME" -> Color(0xFF2E7D32)
-                    "EXPENSE" -> MaterialTheme.colorScheme.error
-                    else -> MaterialTheme.colorScheme.onSurface
-                }
+                color = IncomeCyan
+            )
+            if (runningBalanceMinor != null) {
+                Text(
+                    "  ·  Balance after this day: ",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                )
+                Text(
+                    formatMoney(runningBalanceMinor, currencySymbol),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (runningBalanceMinor >= 0) IncomeGreen
+                    else ExpensePink
+                )
+            }
+        }
+    }
+}
+
+/** Vector-icon empty state (no emoji): a receipt icon in a glass circle + text. */
+@Composable
+private fun TransactionsEmptyState(hasActiveFilter: Boolean) {
+    NeonGlassCard(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .background(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ReceiptLong,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(
+                "No transactions found",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (hasActiveFilter) "Try a different search or clear the filters."
+                else "Add your first income or expense with the + button below.",
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -132,6 +284,21 @@ fun TransactionsScreen(
             .toSortedMap(compareByDescending { it })
     }
 
+    // Category quick chips: categories actually present in the filtered
+    // list, most-used first (max 8), so one tap narrows the list.
+    val quickCategories = remember(state.transactions, state.categories) {
+        state.transactions
+            .mapNotNull { it.categoryId }
+            .groupingBy { it }.eachCount()
+            .entries.sortedByDescending { it.value }
+            .take(8)
+            .mapNotNull { (id, _) -> categoryById[id] }
+    }
+
+    val hasActiveFilter = typeFilter != null || categoryFilter != null ||
+        accountFilter != null || minAmount.isNotBlank() || maxAmount.isNotBlank() ||
+        query.isNotBlank()
+
     WaveBackground {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -139,7 +306,20 @@ fun TransactionsScreen(
     ) {
         item {
             Spacer(Modifier.height(8.dp))
-            Text("Transactions", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Transactions", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                if (state.transactions.isNotEmpty()) {
+                    Text(
+                        "${state.visibleCount} shown",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                    )
+                }
+            }
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = query,
@@ -149,57 +329,90 @@ fun TransactionsScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
+            Spacer(Modifier.height(10.dp))
+            // Type filter chips (glass pills, horizontally scrollable).
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                GlassPill(
+                    text = "All",
                     selected = typeFilter == null,
-                    onClick = { viewModel.typeFilter.value = null },
-                    label = { Text("All") }
+                    onClick = { viewModel.typeFilter.value = null }
                 )
-                FilterChip(
+                GlassPill(
+                    text = "Income",
                     selected = typeFilter == "INCOME",
-                    onClick = { viewModel.typeFilter.value = "INCOME" },
-                    label = { Text("Income") }
+                    onClick = { viewModel.typeFilter.value = "INCOME" }
                 )
-                FilterChip(
+                GlassPill(
+                    text = "Expense",
                     selected = typeFilter == "EXPENSE",
-                    onClick = { viewModel.typeFilter.value = "EXPENSE" },
-                    label = { Text("Expense") }
+                    onClick = { viewModel.typeFilter.value = "EXPENSE" }
                 )
-                FilterChip(
+                GlassPill(
+                    text = "Transfer",
                     selected = typeFilter == "TRANSFER",
-                    onClick = { viewModel.typeFilter.value = "TRANSFER" },
-                    label = { Text("Transfer") }
+                    onClick = { viewModel.typeFilter.value = "TRANSFER" }
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { showFilters = !showFilters }) {
-                    Text(if (showFilters) "Hide filters" else "More filters")
-                }
-                TextButton(onClick = {
-                    viewModel.sort.value = when (sort) {
-                        TransactionSort.NEWEST -> TransactionSort.OLDEST
-                        TransactionSort.OLDEST -> TransactionSort.HIGHEST
-                        TransactionSort.HIGHEST -> TransactionSort.LOWEST
-                        TransactionSort.LOWEST -> TransactionSort.NEWEST
-                    }
-                }) {
-                    Text(
-                        "Sort: " + when (sort) {
-                            TransactionSort.NEWEST -> "Newest"
-                            TransactionSort.OLDEST -> "Oldest"
-                            TransactionSort.HIGHEST -> "Highest"
-                            TransactionSort.LOWEST -> "Lowest"
-                        }
-                    )
-                }
-                if (typeFilter != null || categoryFilter != null || accountFilter != null ||
-                    minAmount.isNotBlank() || maxAmount.isNotBlank() || query.isNotBlank()
+            // Category quick chips (only categories present in the list).
+            if (quickCategories.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    TextButton(onClick = { viewModel.clearFilters() }) { Text("Clear") }
+                    if (categoryFilter != null) {
+                        GlassPill(
+                            text = "All categories",
+                            onClick = { viewModel.categoryFilter.value = null }
+                        )
+                    }
+                    quickCategories.forEach { category ->
+                        GlassPill(
+                            text = category.name,
+                            selected = categoryFilter == category.id,
+                            onClick = {
+                                viewModel.categoryFilter.value =
+                                    if (categoryFilter == category.id) null else category.id
+                            }
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlassPill(
+                    text = if (showFilters) "Hide filters" else "More filters",
+                    selected = showFilters,
+                    onClick = { showFilters = !showFilters }
+                )
+                GlassPill(
+                    text = "Sort: " + when (sort) {
+                        TransactionSort.NEWEST -> "Newest"
+                        TransactionSort.OLDEST -> "Oldest"
+                        TransactionSort.HIGHEST -> "Highest"
+                        TransactionSort.LOWEST -> "Lowest"
+                    },
+                    onClick = {
+                        viewModel.sort.value = when (sort) {
+                            TransactionSort.NEWEST -> TransactionSort.OLDEST
+                            TransactionSort.OLDEST -> TransactionSort.HIGHEST
+                            TransactionSort.HIGHEST -> TransactionSort.LOWEST
+                            TransactionSort.LOWEST -> TransactionSort.NEWEST
+                        }
+                    }
+                )
+                if (hasActiveFilter) {
+                    GlassPill(
+                        text = "Clear",
+                        onClick = { viewModel.clearFilters() }
+                    )
                 }
             }
             if (showFilters) {
+                Spacer(Modifier.height(8.dp))
                 GlassCard(Modifier.fillMaxWidth()) {
                     PickerDropdown(
                         label = "Category",
@@ -239,34 +452,35 @@ fun TransactionsScreen(
 
         if (state.transactions.isEmpty()) {
             item {
-                EmptyState(
-                    "No transactions found",
-                    if (query.isNotBlank() || typeFilter != null) "Try a different search or clear the filters."
-                    else "Add your first income or expense with the + button below."
-                )
+                TransactionsEmptyState(hasActiveFilter = hasActiveFilter)
             }
         } else {
             grouped.forEach { (dayStart, dayTransactions) ->
-                item {
-                    Text(
-                        dayHeaderLabel(dayStart),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+                item(key = "header-$dayStart") {
+                    DayGroupHeader(
+                        dayStart = dayStart,
+                        runningBalanceMinor = state.dayRunningBalances[dayStart],
+                        currencySymbol = state.currencySymbol,
+                        modifier = Modifier.animateItem()
                     )
                 }
                 items(dayTransactions, key = { it.id }) { tx ->
                     val category = categoryById[tx.categoryId]
-                    TransactionRow(
-                        transaction = tx,
-                        categoryName = category?.name,
-                        categoryColor = category?.colorArgb,
-                        categoryIconKey = category?.iconKey,
-                        accountName = accountById[tx.accountId]?.name,
-                        toAccountName = tx.toAccountId?.let { accountById[it]?.name },
-                        currencySymbol = state.currencySymbol,
-                        onClick = { onTransactionClick(tx.id) }
-                    )
+                    // animateItem lives on LazyItemScope: wrap so the shared
+                    // TransactionRow signature (also used by AccountsScreen)
+                    // stays untouched.
+                    Box(Modifier.fillMaxWidth().animateItem()) {
+                        TransactionRow(
+                            transaction = tx,
+                            categoryName = category?.name,
+                            categoryColor = category?.colorArgb,
+                            categoryIconKey = category?.iconKey,
+                            accountName = accountById[tx.accountId]?.name,
+                            toAccountName = tx.toAccountId?.let { accountById[it]?.name },
+                            currencySymbol = state.currencySymbol,
+                            onClick = { onTransactionClick(tx.id) }
+                        )
+                    }
                 }
             }
             if (state.hasMore) {

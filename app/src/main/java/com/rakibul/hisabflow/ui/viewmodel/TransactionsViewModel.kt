@@ -26,7 +26,18 @@ data class TransactionsUiState(
     val accounts: List<Account> = emptyList(),
     val categories: List<Category> = emptyList(),
     val currencySymbol: String = "৳",
-    val deleted: List<Transaction> = emptyList()
+    val deleted: List<Transaction> = emptyList(),
+    /**
+     * Running balance (minor units) after each calendar day, keyed by
+     * [DateUtils.startOfDay]. Computed over the whole filtered list
+     * (before the visible-page limit), oldest day first, so the number
+     * under a date header is the true cumulative net up to that day:
+     * income adds, expense subtracts, transfers net to zero because the
+     * money stays inside the user's own accounts. It is a net-movement
+     * balance, not an account balance — the opening balance is unknown
+     * here, so the first day starts from zero.
+     */
+    val dayRunningBalances: Map<Long, Long> = emptyMap()
 )
 
 /**
@@ -124,7 +135,8 @@ class TransactionsViewModel(
             accounts = accounts,
             categories = categories,
             currencySymbol = Currency.fromCode(currencyCode).symbol,
-            deleted = deleted
+            deleted = deleted,
+            dayRunningBalances = computeDayRunningBalances(filtered)
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TransactionsUiState())
 
@@ -155,6 +167,33 @@ class TransactionsViewModel(
     }
 
     companion object {
+        /** Signed movement of one transaction for running-balance math. */
+        fun signedAmountMinor(tx: Transaction): Long = when (tx.type) {
+            "INCOME" -> tx.amountMinor
+            "EXPENSE" -> -tx.amountMinor
+            else -> 0L // TRANSFER: money moves between the user's own accounts.
+        }
+
+        /**
+         * Cumulative net (income − expense) after each calendar day, keyed
+         * by [DateUtils.startOfDay]. Days are walked oldest first, so the
+         * value for a day already includes that whole day's transactions.
+         * Pure function — unit-tested in TransactionsRunningBalanceTest.
+         */
+        fun computeDayRunningBalances(transactions: List<Transaction>): Map<Long, Long> {
+            if (transactions.isEmpty()) return emptyMap()
+            val byDay = transactions
+                .groupBy { com.rakibul.hisabflow.util.DateUtils.startOfDay(it.dateEpochMillis) }
+                .toSortedMap()
+            val result = LinkedHashMap<Long, Long>()
+            var running = 0L
+            for ((day, dayTxs) in byDay) {
+                running += dayTxs.sumOf { signedAmountMinor(it) }
+                result[day] = running
+            }
+            return result
+        }
+
         /** Keep one row per transfer: prefer the out-leg (toAccountId != null). */
         fun dedupeTransferLegs(all: List<Transaction>): List<Transaction> {
             val transfers = all.filter { it.type == "TRANSFER" }

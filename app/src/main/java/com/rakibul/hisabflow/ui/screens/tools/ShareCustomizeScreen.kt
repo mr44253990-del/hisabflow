@@ -1,5 +1,6 @@
 package com.rakibul.hisabflow.ui.screens.tools
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -40,6 +42,7 @@ import com.rakibul.hisabflow.ui.components.ToggleRow
 import com.rakibul.hisabflow.ui.components.parseOptionalAmount
 import com.rakibul.hisabflow.ui.viewmodel.ExportViewModel
 import com.rakibul.hisabflow.util.DateUtils
+import com.rakibul.hisabflow.util.PdfStyle
 import com.rakibul.hisabflow.util.ReportFilter
 import com.rakibul.hisabflow.util.ReportSection
 import com.rakibul.hisabflow.util.ReportTemplate
@@ -71,6 +74,7 @@ fun ShareCustomizeScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
     val categories by viewModel.categories.collectAsState()
 
     var sections by remember(savedTemplate) { mutableStateOf(savedTemplate.sections) }
+    var pdfStyle by remember(savedTemplate) { mutableStateOf(savedTemplate.pdfStyle) }
     var accountId by remember(savedTemplate) { mutableStateOf(savedTemplate.filter.accountId) }
     var categoryId by remember(savedTemplate) { mutableStateOf(savedTemplate.filter.categoryId) }
     var type by remember(savedTemplate) { mutableStateOf(savedTemplate.filter.type) }
@@ -164,6 +168,45 @@ fun ShareCustomizeScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
                                 Icon(
                                     Icons.Filled.KeyboardArrowDown,
                                     contentDescription = "Move ${section.label} down"
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            item { SectionHeader("PDF Style") }
+            item {
+                Text(
+                    "How the shared PDF and text report look. The choice is saved " +
+                        "with the template, so every share uses it.",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                )
+            }
+            for (style in PdfStyle.entries) {
+                val selected = style == pdfStyle
+                item {
+                    GlassCard(
+                        Modifier.fillMaxWidth().clickable { pdfStyle = style }
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = selected,
+                                onClick = { pdfStyle = style }
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    style.label,
+                                    fontSize = 15.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                                )
+                                Text(
+                                    style.description,
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                                 )
                             }
                         }
@@ -265,7 +308,11 @@ fun ShareCustomizeScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
                     text = "Save as default",
                     onClick = {
                         viewModel.updateTemplate(
-                            ReportTemplate(sections = sections, filter = currentFilter())
+                            ReportTemplate(
+                                sections = sections,
+                                filter = currentFilter(),
+                                pdfStyle = pdfStyle
+                            )
                         )
                         savedMessage = "Saved. The next shared report will use this template."
                     }
@@ -276,6 +323,7 @@ fun ShareCustomizeScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
                     text = "Reset to default",
                     onClick = {
                         sections = ReportTemplate.DEFAULT.sections
+                        pdfStyle = ReportTemplate.DEFAULT.pdfStyle
                         accountId = null
                         categoryId = null
                         type = null

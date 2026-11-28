@@ -21,6 +21,36 @@ enum class ReportSection(val label: String) {
 }
 
 /**
+ * PDF / text report style. Saved in the template (see [ReportTemplate])
+ * and used by every PDF / text share — the share flow passes the saved
+ * template straight through, so picking a style here changes all shares.
+ *
+ * - NORMAL: the v1.2 colourful multi-page PDF (gradient header, income
+ *   green / expense pink / savings cyan, category and trend bars, diagonal
+ *   "Rakibul" watermark, one page per month).
+ * - ADVANCED: a detailed Bengali report in the style of the reference PDF
+ *   the user supplied — Bengali digits, month and weekday names, summary
+ *   cards, daily analysis, the full transaction list newest-first with a
+ *   running balance per row, and "হিসাব মিলিয়ে দেখা" verification.
+ * - MINIMAL: plain black-on-white — title, totals and a simple transaction
+ *   list, no colours, no charts, no watermark.
+ */
+enum class PdfStyle(val label: String, val description: String) {
+    NORMAL(
+        "Normal",
+        "Colourful report with charts and bars, like the Analytics screen."
+    ),
+    ADVANCED(
+        "Advanced",
+        "Detailed Bengali report: daily analysis, full transaction list and verification."
+    ),
+    MINIMAL(
+        "Minimal",
+        "Plain black-on-white report: totals and a simple transaction list."
+    )
+}
+
+/**
  * Filters for a shared/exported report, mirroring the Transactions page:
  * account, category, type (INCOME / EXPENSE / TRANSFER), date range and
  * amount range (Long minor units — never Double).
@@ -66,14 +96,18 @@ fun ReportFilter.matches(tx: ReportFilterTx): Boolean {
 data class ReportTemplate(
     /** Enabled sections, in display order. Never empty — at least Summary. */
     val sections: List<ReportSection> = ReportSection.entries,
-    val filter: ReportFilter = ReportFilter()
+    val filter: ReportFilter = ReportFilter(),
+    /** PDF / text report style; NORMAL is the v1.2 output. */
+    val pdfStyle: PdfStyle = PdfStyle.NORMAL
 ) {
     fun isEnabled(section: ReportSection): Boolean = section in sections
 
     /**
      * One-line encoding for DataStore:
-     * `SUMMARY,INCOME_EXPENSE,...|accountId=12;type=EXPENSE;min=50000`.
-     * Null filter fields are omitted.
+     * `SUMMARY,INCOME_EXPENSE,...|accountId=12;type=EXPENSE;min=50000|style=ADVANCED`.
+     * Null filter fields are omitted. The style segment is new in v1.3:
+     * templates saved by v1.2 have no third segment and decode as NORMAL,
+     * and an unknown style name also falls back to NORMAL — never throws.
      */
     fun encode(): String {
         val sectionPart = sections.joinToString(",") { it.name }
@@ -86,7 +120,7 @@ data class ReportTemplate(
             filter.minAmountMinor?.let { add("min=$it") }
             filter.maxAmountMinor?.let { add("max=$it") }
         }.joinToString(";")
-        return "$sectionPart|$filterPart"
+        return "$sectionPart|$filterPart|style=${pdfStyle.name}"
     }
 
     companion object {
@@ -115,9 +149,26 @@ data class ReportTemplate(
                     minAmountMinor = values["min"]?.toLongOrNull(),
                     maxAmountMinor = values["max"]?.toLongOrNull()
                 )
+                // Style lives in a third "|style=NAME" segment (new in v1.3).
+                // Old saved templates have no such segment -> NORMAL. An
+                // unknown name also falls back to NORMAL, never throws.
+                val styleRaw = if (parts.size > 2) {
+                    parts.drop(2).joinToString("|")
+                        .split(";")
+                        .mapNotNull {
+                            val kv = it.split("=", limit = 2)
+                            if (kv.size == 2) kv[0] to kv[1] else null
+                        }.toMap()["style"]
+                } else {
+                    values["style"]
+                }
+                val pdfStyle = runCatching {
+                    PdfStyle.valueOf(styleRaw?.trim() ?: "")
+                }.getOrDefault(PdfStyle.NORMAL)
                 ReportTemplate(
                     sections = sections.ifEmpty { ReportSection.entries },
-                    filter = filter
+                    filter = filter,
+                    pdfStyle = pdfStyle
                 )
             }.getOrDefault(DEFAULT)
         }

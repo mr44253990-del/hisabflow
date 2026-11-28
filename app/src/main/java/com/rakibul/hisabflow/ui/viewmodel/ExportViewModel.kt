@@ -16,6 +16,7 @@ import com.rakibul.hisabflow.domain.FinanceCalculator
 import com.rakibul.hisabflow.util.CsvExporter
 import com.rakibul.hisabflow.util.Currency
 import com.rakibul.hisabflow.util.DateUtils
+import com.rakibul.hisabflow.util.PdfStyle
 import com.rakibul.hisabflow.util.ReportFilter
 import com.rakibul.hisabflow.util.ReportFilterTx
 import com.rakibul.hisabflow.util.ReportSection
@@ -182,6 +183,11 @@ class ExportViewModel(
 
     fun updateTemplateFilter(filter: ReportFilter) {
         updateTemplate(reportTemplate.value.copy(filter = filter))
+    }
+
+    /** Persists [style] as the template's PDF/text style (sections and filters kept). */
+    fun updateTemplateStyle(style: PdfStyle) {
+        updateTemplate(reportTemplate.value.copy(pdfStyle = style))
     }
 
     fun resetTemplate() {
