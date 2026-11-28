@@ -33,7 +33,7 @@ class CloudAiParsingTest {
 
     @Test
     fun `miniJson handles escapes and unicode`() {
-        val root = MiniJson.parse("""{"text":"খাবার \u09e7\u09e6"}""") as MiniJson.Value.Obj
+        val root = MiniJson.parse("""{"text":"খাবার \u09ed\u09ec"}""") as MiniJson.Value.Obj
         assertEquals("খাবার ৭৬", root.str("text"))
     }
 

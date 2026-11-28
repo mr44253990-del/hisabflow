@@ -205,7 +205,13 @@ object LocalMoneyParser {
         nowMillis: Long,
         clarifications: MutableList<String>
     ): List<ParsedEntry> {
-        val amounts = AMOUNT_REGEX.findAll(clause).toList()
+        // Amounts that are part of a numeric date (15/11/2026) are not
+        // money: skip any amount match overlapping a date match, otherwise
+        // "15/11/2026 500 টাকা" would create four entries (15, 11, 2026, 500).
+        val dateRanges = NUMERIC_DATE_REGEX.findAll(clause).map { it.range }.toList()
+        val amounts = AMOUNT_REGEX.findAll(clause).filter { m ->
+            dateRanges.none { r -> m.range.first <= r.last && r.first <= m.range.last }
+        }.toList()
         if (amounts.isEmpty()) return emptyList()
         val lowerClause = clause.lowercase()
         val out = mutableListOf<ParsedEntry>()
