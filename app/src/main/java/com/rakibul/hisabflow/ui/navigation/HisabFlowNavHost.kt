@@ -57,6 +57,7 @@ import com.rakibul.hisabflow.ui.components.GlobalMenuDrawer
 import com.rakibul.hisabflow.ui.components.HisabFlowTopBar
 import com.rakibul.hisabflow.ui.components.ShareDestination
 import com.rakibul.hisabflow.ui.components.ShareFormat
+import com.rakibul.hisabflow.ui.components.ShareReportPreviewData
 import com.rakibul.hisabflow.ui.components.ShareScope
 import com.rakibul.hisabflow.ui.components.ShareScopeDialog
 import com.rakibul.hisabflow.ui.viewmodel.ExportRange
@@ -171,7 +172,10 @@ private val NO_TOP_BAR_ROUTES = setOf(
  * that local bar is removed.
  */
 private val GLOBAL_BACK_ROUTES = setOf(
-    Routes.SEARCH, Routes.ABOUT, Routes.SECURITY, Routes.AI_ASSISTANT, Routes.AI_SETTINGS
+    Routes.SEARCH, Routes.ABOUT, Routes.SECURITY, Routes.AI_ASSISTANT, Routes.AI_SETTINGS,
+    // v1.3 integration: these screens' local ScreenTopBar was removed, so the
+    // global bar provides Back here too (menu stays available on all of them).
+    Routes.SETTINGS, Routes.EXPORT, Routes.BACKUP
 )
 
 @Composable
@@ -282,6 +286,35 @@ fun HisabFlowNavHost(
             ShareScopeDialog(
                 onDismiss = { showShareDialog = false },
                 onCustomize = { showShareDialog = false; showShareCustomize = true },
+                // v1.3: live preview totals for the selected scope (same
+                // loader the share action uses, so preview and file agree).
+                previewLoader = { dialogScope, dialogStart, dialogEnd ->
+                    runCatching {
+                        val shareRange = when (dialogScope) {
+                            ShareScope.THIS_MONTH -> ExportRange.THIS_MONTH
+                            ShareScope.ALL_TIME -> ExportRange.ALL_TIME
+                            ShareScope.CUSTOM -> ExportRange.CUSTOM
+                        }
+                        val data = exportViewModel.loadShareReportData(
+                            shareRange, dialogStart, dialogEnd
+                        )
+                        val symbol = exportState.currencySymbol
+                        ShareReportPreviewData(
+                            incomeMinor = data.incomeMinor,
+                            expenseMinor = data.expenseMinor,
+                            currencySymbol = symbol,
+                            transactionCount = data.monthPages.sumOf { it.transactions.size },
+                            topLines = data.topTransactions.take(3).map { row ->
+                                val sign = when (row.type) {
+                                    "INCOME" -> "+"
+                                    "EXPENSE" -> "−"
+                                    else -> ""
+                                }
+                                "${row.dateLabel} · ${row.title} $sign${formatMoney(kotlin.math.abs(row.amountMinor), symbol)}"
+                            }
+                        )
+                    }.getOrNull()
+                },
                 onShare = { shareScopeChoice, format, destination, dialogStart, dialogEnd ->
                     showShareDialog = false
                     shareScope.launch {

@@ -29,11 +29,11 @@ import com.rakibul.hisabflow.ui.components.AppOutlineButton
 import com.rakibul.hisabflow.ui.components.DateField
 import com.rakibul.hisabflow.ui.components.DropdownField
 import com.rakibul.hisabflow.ui.components.GlassCard
-import com.rakibul.hisabflow.ui.components.ScreenTopBar
 import com.rakibul.hisabflow.ui.components.SectionHeader
 import com.rakibul.hisabflow.ui.components.ShareDestination
 import com.rakibul.hisabflow.ui.components.ShareFormat
 import com.rakibul.hisabflow.ui.components.ShareReportButton
+import com.rakibul.hisabflow.ui.components.ShareReportPreviewData
 import com.rakibul.hisabflow.ui.components.ShareScope
 import com.rakibul.hisabflow.ui.components.ShareScopeDialog
 import com.rakibul.hisabflow.ui.components.WaveBackground
@@ -43,6 +43,7 @@ import com.rakibul.hisabflow.util.DateUtils
 import com.rakibul.hisabflow.util.PdfReportGenerator
 import com.rakibul.hisabflow.util.ShareHelper
 import com.rakibul.hisabflow.util.TextReportFormatter
+import com.rakibul.hisabflow.util.formatMoney
 import kotlinx.coroutines.launch
 
 /**
@@ -102,7 +103,8 @@ fun ExportScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
 
     WaveBackground {
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar("Export", onBack)
+        // v1.3: no local top bar — the global HisabFlowTopBar provides
+        // Back + menu on this route.
         LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -262,6 +264,34 @@ fun ExportScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
             onCustomize = {
                 showShareDialog = false
                 showCustomize = true
+            },
+            // v1.3: live preview totals for the selected scope.
+            previewLoader = { dialogScope, dialogStart, dialogEnd ->
+                runCatching {
+                    val shareRange = when (dialogScope) {
+                        ShareScope.THIS_MONTH -> ExportRange.THIS_MONTH
+                        ShareScope.ALL_TIME -> ExportRange.ALL_TIME
+                        ShareScope.CUSTOM -> ExportRange.CUSTOM
+                    }
+                    val data = viewModel.loadShareReportData(
+                        shareRange, dialogStart, dialogEnd, template
+                    )
+                    val symbol = state.currencySymbol
+                    ShareReportPreviewData(
+                        incomeMinor = data.incomeMinor,
+                        expenseMinor = data.expenseMinor,
+                        currencySymbol = symbol,
+                        transactionCount = data.monthPages.sumOf { it.transactions.size },
+                        topLines = data.topTransactions.take(3).map { row ->
+                            val sign = when (row.type) {
+                                "INCOME" -> "+"
+                                "EXPENSE" -> "−"
+                                else -> ""
+                            }
+                            "${row.dateLabel} · ${row.title} $sign${formatMoney(kotlin.math.abs(row.amountMinor), symbol)}"
+                        }
+                    )
+                }.getOrNull()
             },
             onShare = { shareScope, format, destination, dialogStart, dialogEnd ->
                 showShareDialog = false

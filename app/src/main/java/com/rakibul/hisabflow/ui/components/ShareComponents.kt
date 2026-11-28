@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.rakibul.hisabflow.util.DateUtils
 import com.rakibul.hisabflow.util.formatMoney
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -395,7 +397,14 @@ fun ShareScopeDialog(
         customEndMillis: Long
     ) -> Unit,
     onCustomize: (() -> Unit)? = null,
-    preview: ShareReportPreviewData? = null
+    preview: ShareReportPreviewData? = null,
+    /**
+     * v1.3 integration: when given, the dialog loads live preview totals for
+     * the currently selected scope (reloaded whenever the scope or custom
+     * dates change), so the numbers always match the chosen period.
+     * Null = show the honest scope/format summary without numbers.
+     */
+    previewLoader: (suspend (ShareScope, Long, Long) -> ShareReportPreviewData?)? = null
 ) {
     var scope by remember { mutableStateOf(ShareScope.THIS_MONTH) }
     var format by remember { mutableStateOf(ShareFormat.PDF) }
@@ -403,6 +412,12 @@ fun ShareScopeDialog(
     var customStart by remember { mutableStateOf(DateUtils.startOfMonth(System.currentTimeMillis())) }
     var customEnd by remember { mutableStateOf(System.currentTimeMillis()) }
     val customValid = customStart <= customEnd
+    var livePreview by remember { mutableStateOf(preview) }
+    LaunchedEffect(scope, customStart, customEnd) {
+        val loader = previewLoader ?: return@LaunchedEffect
+        delay(300) // debounce: date-picker drags restart this effect
+        livePreview = runCatching { loader(scope, customStart, customEnd) }.getOrNull()
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         NeonGlassCard(Modifier.fillMaxWidth()) {
@@ -427,7 +442,7 @@ fun ShareScopeDialog(
                     }
                 }
 
-                SharePreviewCard(scope, format, destination, customStart, customEnd, preview)
+                SharePreviewCard(scope, format, destination, customStart, customEnd, livePreview)
 
                 SectionLabel("Period")
                 SegmentedControl(

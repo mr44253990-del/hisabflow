@@ -33,7 +33,6 @@ import com.rakibul.hisabflow.ui.components.AppOutlineButton
 import com.rakibul.hisabflow.ui.components.ConfirmDialog
 import com.rakibul.hisabflow.ui.components.EmptyState
 import com.rakibul.hisabflow.ui.components.GlassCard
-import com.rakibul.hisabflow.ui.components.ScreenTopBar
 import com.rakibul.hisabflow.ui.components.SectionHeader
 import com.rakibul.hisabflow.ui.components.formatDateTime
 import com.rakibul.hisabflow.ui.components.WaveBackground
@@ -94,7 +93,8 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
 
     WaveBackground {
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar("Backup & Restore", onBack)
+        // v1.3: no local top bar — the global HisabFlowTopBar provides
+        // Back + menu on this route.
         LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
