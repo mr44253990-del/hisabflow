@@ -2,8 +2,16 @@
 
 A complete Android money-manager app: income, expenses, transfers, budgets,
 savings goals, loans, reminders, financial notes, analytics and more — fully
-offline, with a PIN lock and 8 themes.
+offline, with a PIN lock and 13 themes.
 
+> **v1.2.0 — AI Assistant, colorful multi-page PDF, report customization.**
+> Settings now has an AI Assistant (OpenRouter / Google / custom provider,
+> free-model picker, Bengali+English chat that adds transactions — with a
+> fully offline local parser that works with no API key), a Backup & Restore
+> section, report section/filter customization, a rich colorful PDF (one page
+> per month, "Rakibul" watermark), a new neon wallet app icon, 5 new themes,
+> and every page redesigned in the neon liquid-glass system.
+>
 > **v1.1.0 — neon liquid-glass redesign.** Animated wave background, glowing
 > glass cards and bottom nav, Home rebuilt to the user's reference image
 > (live clock, big balance card with income/expense pills, accounts list

@@ -1,8 +1,20 @@
 # HisabFlow — Feature Completion Report
 
-**Version:** 1.1.0 (versionCode 2) · **Min SDK:** 26 (Android 8.0) · **Target/Compile SDK:** 34
+**Version:** 1.2.0 (versionCode 3) · **Min SDK:** 26 (Android 8.0) · **Target/Compile SDK:** 34
 **Stack:** Kotlin, Jetpack Compose (Material 3), Room, DataStore, Coroutines/Flow, manual DI (no Hilt), offline-first.
 **Repo:** https://github.com/mr44253990-del/hisabflow
+
+## v1.2.0 — AI Assistant, colorful multi-page PDF, report customization, backup in Settings, new icon + themes
+
+- **AI Assistant (Settings → AI Assistant):** chat/agent screen + provider setup (OpenRouter, Google Gemini, Custom OpenAI-compatible base URL + model). API key stored only in EncryptedSharedPreferences (AES-256-GCM, Android Keystore), never logged, never in backups/exports/git (excluded via `ai_backup_rules.xml`). OpenRouter free models fetched from `https://openrouter.ai/api/v1/models` (pricing 0 or `:free`), cached, tap to select; offline/no-key shows a clear message, never a fake list. User types Bengali/English ("আজ ৫০০ টাকা খাবারে খরচ হয়েছে, গতকাল ১০০০ টাকা বেতন পেয়েছি") → editable preview list → "Add all" inserts each as a real transaction/note (10–20 entries in one message each become separate entries). Follow-up questions ("এই মাসে মোট কত খরচ?") answered from real Room aggregates — full transaction history is never sent to any provider. Ambiguous input triggers a clarifying question. **Offline fallback works with no key at all:** built-in Bengali+English money parser (Bengali digits ০-৯, "টাকা", আজ/গতকাল/গত পরশু/weekdays, category keywords); every reply is labelled "Local parser" vs "Cloud model (provider — model)". Conversation persisted in Room table `ai_chat_messages`; finance context passed to the model is aggregates only. **DB migration 1→2 is real** (CREATE TABLE ai_chat_messages) — upgrading from v1.1 keeps all user data.
+- **Backup & Restore in Settings:** new section reusing the same `BackupManager`/`BackupViewModel` as Tools: Create Backup (SAF, full JSON of accounts/transactions/categories/notes/budgets/goals/loans/reminders/settings), Restore with validation (rejects corrupt/wrong-version backups) + Replace vs Merge confirm, backup history with date + file size, Auto Local Backup toggle (daily auto backup to app-private storage, keeps last 7 days).
+- **Report customization (Share dialog + Export → "Customize report"):** pick which of 8 sections appear and their order (up/down): Summary, Income vs Expense, Category breakdown, Top transactions, Budgets, Goals, Monthly trend, Notes. Filters like the Transactions page (account, category, type, date range, amount range) apply to the shared/exported report. Saved as the default template in DataStore. Home/Analytics share now uses the saved template too.
+- **Rich colorful PDF (PdfDocument, offline):** gradient header band (blue→purple→pink), colored section headers, income green / expense pink-red / savings cyan, category bars in each category's real color, month trend bars mirroring Analytics, page numbers ("Page X of Y", two-pass render), diagonal translucent "Rakibul" watermark on every page. **Multi-page:** cover/summary page for multi-month reports, then one page run per month (month summary + its transactions, spilling to extra pages when needed). Plain-text share keeps aligned columns and respects the same sections + filters. ExportViewModel now receives budget/goal/note repositories, so Budgets/Goals/Notes sections show real data.
+- **New launcher icon:** glossy neon liquid-glass wallet (blue→purple→pink gradient, white card peeking out, gloss band, clasp, sparkle) on a dark rounded background — vector adaptive icon (mipmap-anydpi-v26) + legacy PNGs rendered from the same design (48–192px); in-app WalletArt logo matches.
+- **5 new themes (8 → 13):** Aurora, Rose Gold, Midnight Neon, Candy Pop, Lime Zest — each changes the whole app (wave background blobs now read the active theme's primary/secondary/tertiary, card accents, nav glow). Theme picker shows a live gradient preview swatch per theme.
+- **Design — all remaining pages:** Accounts, Add Income/Expense/Transfer, Transaction Detail, Budgets, Goals, Loans, Reminders, Calendar, Search, Tools/Calculators, Export, Backup, Security, Lock, Settings, About (WaveBackground + NeonGlassCard hero) now use the same neon liquid-glass system. Zero emoji in the whole codebase (verified: Python emoji scan over `app/src/main` returns 0 hits).
+- **About rewritten:** "Hi, I'm Rakibul — a college student who loves developing apps…", contact email mr4425390@gmail.com (tappable mailto), real installed version from PackageManager (never hardcoded), "Developed by Rakibul — I love developing apps."
+- **Build (v1.2):** GitHub Actions run 46149374389 GREEN (head `d30c6d1`; 3 earlier runs failed and were fixed: CloudAiClient `as?` + newline-`?.` parse error, BudgetRow/GoalRow name collision between ExportViewModel and Budgets/GoalsViewModel, `roundToLong`/`launch` imports, inline-lambda `continue`, 2 test bugs — parser counted date parts as amounts, unicode test digits). 96 unit tests passed (incl. 28 AI/parser tests + 29 report template/pagination tests). Debug APK 19,222,602 bytes (~18.3 MB), release APK 12,641,479 bytes (~12.1 MB), both verified valid APKs (AndroidManifest.xml, classes.dex — debug 14, release 3 minified — resources.arsc, v2/v3 signing block) at `~/workspace/exports/hisabflow-v12/debug/app-debug.apk` and `~/workspace/exports/hisabflow-v12/release/app-release.apk`.
 
 ## v1.1.0 — Neon liquid-glass redesign (user feedback, tested on his phone)
 
@@ -62,6 +74,8 @@
 
 ## Honest limitations (not hidden)
 
+0. **v1.2 — AI cloud calls not tested on a real device.** EncryptedSharedPreferences, OpenRouter fetch and the chat UI compile and pass unit tests, but no live provider call has been made from a phone; the user must enter their own key in Settings. The offline local parser works with no key and is unit-tested (28 AI tests). **Local parser limits:** number words ("পাঁচশো টাকা") are not parsed — digits are required; a bare "পরশু" is treated as the past day-before-yesterday; AI preview entries live only in memory (chat messages are in Room, previews are not). **No real-device testing for v1.2** — no Android device/emulator in this environment; compile + 96 unit tests + APK verification happened in CI only.
+
 1. **PDF export is now real (v1.1).** The old HTML-report path still exists in Export, but Share now generates a genuine PDF via `android.graphics.pdf.PdfDocument`.
 2. **Reminders are in-app only.** There is no WorkManager/AlarmManager/system-notification scheduling; reminders appear in the Reminders list and the notification toggles are stored but do not post system notifications.
 3. **Language preference is saved but the UI is English-only.** `language` is stored in DataStore; there is no Bengali (`values-bn`) translation yet.
@@ -74,6 +88,11 @@
 
 ## Build status
 
+- **v1.2.0 CI run (GREEN):** https://github.com/mr44253990-del/hisabflow/actions/runs/46149374389 — head `d30c6d1`, `testDebugUnitTest` (96 tests) + `assembleDebug` + `assembleRelease` all passed.
+- **APKs (from that green run, verified locally):**
+  - Debug: `~/workspace/exports/hisabflow-v12/debug/app-debug.apk` — 19,222,602 bytes (~18.3 MB)
+  - Release: `~/workspace/exports/hisabflow-v12/release/app-release.apk` — 12,641,479 bytes (~12.1 MB)
+  - Both verified: valid ZIP, `AndroidManifest.xml` present, `classes.dex` present (debug 14 dex files, release 3 minified), `resources.arsc` present, APK Signature Scheme v2/v3 signing block present.
 - **Merge commit:** `7613b47` (merges `feature/analytics-notes` 25be82b and `feature/tools-settings` f9d3fe8 into `main`, plus core-finance wiring and the transfer fix).
 - **CI fixes after the merge:** `5eda234` (AppButton onClick ordering, missing imports, array-form `combine`), `105f7b7` (hoist `MaterialTheme` read out of Canvas DrawScope). Two earlier runs failed on compile errors (65 errors, then 1); both were fixed from the real log, never by skipping.
 - **CI run (GREEN):** https://github.com/mr44253990-del/hisabflow/actions/runs/46138487464 — head `105f7b7`, `testDebugUnitTest` + `assembleDebug` + `assembleRelease` all passed.
