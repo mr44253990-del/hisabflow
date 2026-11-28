@@ -3,6 +3,9 @@ package com.rakibul.hisabflow.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rakibul.hisabflow.data.database.entity.Account
+import com.rakibul.hisabflow.data.database.entity.AppSettings
+import com.rakibul.hisabflow.data.database.entity.Budget
+import com.rakibul.hisabflow.data.database.entity.Category
 import com.rakibul.hisabflow.data.database.entity.Transaction
 import com.rakibul.hisabflow.data.repository.AccountRepository
 import com.rakibul.hisabflow.data.repository.BudgetRepository
@@ -112,6 +115,9 @@ class HomeViewModel(
         lastMonthIncome, lastMonthExpense
     ) { income, expense -> income to expense }
 
+    // NOTE: the typed 9-flow combine(...) overload does not resolve on this
+    // toolchain (same as the 13-flow case in AnalyticsViewModel), so the
+    // vararg + values-array form is used, with explicit casts.
     val uiState: StateFlow<HomeUiState> = combine(
         moneyTotals,
         recent,
@@ -122,8 +128,17 @@ class HomeViewModel(
         allTransactions,
         categories,
         monthBudgets
-    ) { totals, recentList, accountList, currencyCode, appSettings,
-        lastMonth, allTx, categoryList, budgetList ->
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        val totals = values[0] as MoneyTotals
+        val recentList = values[1] as List<Transaction>
+        val accountList = values[2] as List<Account>
+        val currencyCode = values[3] as String
+        val appSettings = values[4] as AppSettings?
+        val lastMonth = values[5] as Pair<Long, Long>
+        val allTx = values[6] as List<Transaction>
+        val categoryList = values[7] as List<Category>
+        val budgetList = values[8] as List<Budget>
         // Total balance = sum of opening balances + all-time income - expense.
         // Transfer legs net to zero across accounts, so they are excluded here.
         val opening = accountList.sumOf { it.openingBalanceMinor }
