@@ -13,6 +13,12 @@ interface FinancialNoteDao {
     @Query("SELECT * FROM financial_notes WHERE archived = 0 ORDER BY pinned DESC, dateEpochMillis DESC, id DESC")
     fun getAll(): Flow<List<FinancialNote>>
 
+    @Query("SELECT * FROM financial_notes WHERE archived = 0 AND dateEpochMillis BETWEEN :start AND :end ORDER BY dateEpochMillis DESC, id DESC")
+    fun getByDateRange(start: Long, end: Long): Flow<List<FinancialNote>>
+
+    @Query("SELECT * FROM financial_notes WHERE archived = 1 ORDER BY pinned DESC, dateEpochMillis DESC, id DESC")
+    fun getArchived(): Flow<List<FinancialNote>>
+
     @Query("SELECT * FROM financial_notes WHERE id = :id")
     fun getById(id: Long): Flow<FinancialNote?>
 

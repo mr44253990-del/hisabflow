@@ -17,6 +17,10 @@ interface BudgetDao {
     @Query("SELECT * FROM budgets WHERE categoryId = :categoryId AND monthKey = :monthKey")
     fun getByCategoryAndMonth(categoryId: Long, monthKey: String): Flow<Budget?>
 
+    /** One-shot lookup used by the budget upsert (no unique constraint on (categoryId, monthKey)). */
+    @Query("SELECT * FROM budgets WHERE categoryId = :categoryId AND monthKey = :monthKey LIMIT 1")
+    suspend fun getByCategoryAndMonthOnce(categoryId: Long, monthKey: String): Budget?
+
     @Query("SELECT * FROM budgets ORDER BY monthKey DESC")
     fun getAll(): Flow<List<Budget>>
 
