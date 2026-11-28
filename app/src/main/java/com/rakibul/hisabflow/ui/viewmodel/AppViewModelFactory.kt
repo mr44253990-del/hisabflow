@@ -38,11 +38,17 @@ class AppViewModelFactory(
             modelClass.isAssignableFrom(MainViewModel::class.java) ->
                 MainViewModel(settingsRepository) as T
             modelClass.isAssignableFrom(HomeViewModel::class.java) ->
-                HomeViewModel(transactionRepository, accountRepository, settingsRepository) as T
+                HomeViewModel(
+                    transactionRepository, accountRepository, settingsRepository,
+                    budgetRepository, categoryRepository
+                ) as T
             modelClass.isAssignableFrom(SetupViewModel::class.java) ->
                 SetupViewModel(settingsRepository, categoryRepository, accountRepository) as T
             modelClass.isAssignableFrom(AnalyticsViewModel::class.java) ->
-                AnalyticsViewModel(transactionRepository, categoryRepository, settingsRepository) as T
+                AnalyticsViewModel(
+                    transactionRepository, categoryRepository, settingsRepository,
+                    budgetRepository
+                ) as T
             modelClass.isAssignableFrom(NotesViewModel::class.java) ->
                 NotesViewModel(noteRepository, accountRepository, settingsRepository) as T
             modelClass.isAssignableFrom(CalendarViewModel::class.java) ->

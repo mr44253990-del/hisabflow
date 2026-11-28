@@ -1,11 +1,21 @@
 package com.rakibul.hisabflow.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +35,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+import com.rakibul.hisabflow.util.WeekdaySpend
 
 /**
  * Custom Canvas charts only — no chart library is used anywhere in HisabFlow.
@@ -226,5 +237,177 @@ fun LegendDot(color: Color, label: String) {
         Canvas(Modifier.size(10.dp)) { drawCircle(color = color) }
         androidx.compose.foundation.layout.Spacer(Modifier.size(4.dp))
         androidx.compose.material3.Text(label, fontSize = 12.sp)
+    }
+}
+
+/**
+ * Compact amount for chart labels, e.g. ৳1.2k / ৳3.4M / ৳850.
+ * Whole Taka only — chart labels do not need paisa precision.
+ */
+private fun formatCompactMinor(minor: Long, symbol: String): String {
+    val taka = minor / 100
+    return when {
+        taka >= 1_000_000 -> "$symbol${"%.1f".format(taka / 1_000_000.0)}M"
+        taka >= 1_000 -> "$symbol${"%.1f".format(taka / 1_000.0)}k"
+        else -> "$symbol$taka"
+    }
+}
+
+/**
+ * Grouped income-vs-expense bar chart for the last 7 days.
+ * Same grouped-bar language as [MonthlyBarChart] so the two charts read
+ * as one family. Tap a day's group to select it; the selected day's
+ * income/expense values are drawn above its bars and the screen shows
+ * the full amounts below the chart.
+ */
+@Composable
+fun WeeklyBarChart(
+    entries: List<BarEntry>,
+    selectedIndex: Int?,
+    onSelect: (Int) -> Unit,
+    currencySymbol: String,
+    modifier: Modifier = Modifier
+) {
+    // Hoisted: MaterialTheme reads are @Composable and cannot run inside
+    // the Canvas DrawScope lambda below (same rule as TrendLineChart).
+    val incomeColor = MaterialTheme.colorScheme.primary
+    val expenseColor = MaterialTheme.colorScheme.error
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val textMeasurer = rememberTextMeasurer()
+    val maxValue = entries.maxOfOrNull { maxOf(it.incomeMinor, it.expenseMinor) }?.coerceAtLeast(1L) ?: 1L
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(220.dp)
+            .pointerInput(entries) {
+                detectTapGestures { offset ->
+                    if (entries.isEmpty()) return@detectTapGestures
+                    val groupWidth = size.width / entries.size
+                    val index = (offset.x / groupWidth).toInt().coerceIn(0, entries.size - 1)
+                    onSelect(index)
+                }
+            }
+    ) {
+        if (entries.isEmpty()) return@Canvas
+        val groupWidth = size.width / entries.size
+        val barWidth = (groupWidth * 0.28f).coerceAtLeast(4f)
+        // Room at the top for the selected day's value labels, at the
+        // bottom for the day labels.
+        val topPad = 36f
+        val chartHeight = size.height - topPad - 28f
+        entries.forEachIndexed { index, entry ->
+            val centre = groupWidth * index + groupWidth / 2f
+            val incomeH = chartHeight * (entry.incomeMinor.toFloat() / maxValue)
+            val expenseH = chartHeight * (entry.expenseMinor.toFloat() / maxValue)
+            val selected = index == selectedIndex
+            if (selected) {
+                drawRect(
+                    color = onSurface.copy(alpha = 0.25f),
+                    topLeft = Offset(groupWidth * index, 0f),
+                    size = Size(groupWidth, topPad + chartHeight)
+                )
+            }
+            drawRect(
+                color = incomeColor.copy(alpha = if (selected) 1f else 0.75f),
+                topLeft = Offset(centre - barWidth - 2f, topPad + chartHeight - incomeH),
+                size = Size(barWidth, incomeH)
+            )
+            drawRect(
+                color = expenseColor.copy(alpha = if (selected) 1f else 0.75f),
+                topLeft = Offset(centre + 2f, topPad + chartHeight - expenseH),
+                size = Size(barWidth, expenseH)
+            )
+            if (selected) {
+                val incomeLabel = textMeasurer.measure(
+                    text = formatCompactMinor(entry.incomeMinor, currencySymbol),
+                    style = TextStyle(fontSize = 10.sp, color = incomeColor, fontWeight = FontWeight.SemiBold)
+                )
+                val expenseLabel = textMeasurer.measure(
+                    text = formatCompactMinor(entry.expenseMinor, currencySymbol),
+                    style = TextStyle(fontSize = 10.sp, color = expenseColor, fontWeight = FontWeight.SemiBold)
+                )
+                drawText(
+                    textLayoutResult = incomeLabel,
+                    topLeft = Offset(centre - barWidth / 2f - 2f - incomeLabel.size.width / 2f, 2f)
+                )
+                drawText(
+                    textLayoutResult = expenseLabel,
+                    topLeft = Offset(centre + barWidth / 2f + 2f - expenseLabel.size.width / 2f, 18f)
+                )
+            }
+            val labelLayout = textMeasurer.measure(
+                text = entry.label,
+                style = TextStyle(fontSize = 10.sp, color = onSurface)
+            )
+            drawText(
+                textLayoutResult = labelLayout,
+                topLeft = Offset(centre - labelLayout.size.width / 2f, size.height - 22f)
+            )
+        }
+    }
+}
+
+/**
+ * Spending heatmap by weekday: 7 cells Mon..Sun, colour intensity by
+ * spend (strongest = the weekday the user spends most on). Tap a cell
+ * to select it; the screen shows that weekday's exact total below.
+ * Built with layout composables (not Canvas) so the cells stay readable
+ * and tappable at any screen width.
+ */
+@Composable
+fun WeekdayHeatmap(
+    cells: List<WeekdaySpend>,
+    selectedIndex: Int?,
+    onSelect: (Int) -> Unit,
+    currencySymbol: String,
+    modifier: Modifier = Modifier
+) {
+    // Hoisted theme colours — never read MaterialTheme inside a DrawScope.
+    val heatColor = MaterialTheme.colorScheme.error
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val primary = MaterialTheme.colorScheme.primary
+    val maxValue = cells.maxOfOrNull { it.totalMinor }?.coerceAtLeast(1L) ?: 1L
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        cells.forEachIndexed { index, cell ->
+            val intensity = cell.totalMinor.toFloat() / maxValue
+            val selected = index == selectedIndex
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(76.dp)
+                    .background(
+                        color = heatColor.copy(alpha = 0.06f + 0.74f * intensity),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    .border(
+                        width = if (selected) 2.dp else 0.dp,
+                        color = if (selected) primary else Color.Transparent,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    .clickable { onSelect(index) }
+                    .padding(4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        cell.label,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = onSurface
+                    )
+                    Text(
+                        formatCompactMinor(cell.totalMinor, currencySymbol),
+                        fontSize = 10.sp,
+                        color = onSurface.copy(alpha = 0.8f)
+                    )
+                }
+            }
+        }
     }
 }

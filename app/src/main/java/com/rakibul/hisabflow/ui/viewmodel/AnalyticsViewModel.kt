@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rakibul.hisabflow.data.database.entity.Transaction
+import com.rakibul.hisabflow.data.repository.BudgetRepository
 import com.rakibul.hisabflow.data.repository.CategoryRepository
 import com.rakibul.hisabflow.data.repository.SettingsRepository
 import com.rakibul.hisabflow.data.repository.TransactionRepository
@@ -13,12 +14,22 @@ import com.rakibul.hisabflow.ui.components.formatDate
 import com.rakibul.hisabflow.ui.components.formatMonthYear
 import com.rakibul.hisabflow.util.Currency
 import com.rakibul.hisabflow.util.DateUtils
+import com.rakibul.hisabflow.util.MerchantTotal
+import com.rakibul.hisabflow.util.SmartInsights
+import com.rakibul.hisabflow.util.WeekdaySpend
+import com.rakibul.hisabflow.util.computeInsights
+import com.rakibul.hisabflow.util.computeTopMerchants
+import com.rakibul.hisabflow.util.computeWeekdaySpend
+import com.rakibul.hisabflow.util.computeWeeklyTrend
+import com.rakibul.hisabflow.util.daysElapsedInMonth
+import com.rakibul.hisabflow.util.daysRemainingInMonth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.util.Calendar
@@ -61,13 +72,43 @@ data class AnalyticsUiState(
     val monthLabel: String = "",
     val dayLabel: String = "",
     val rangeStartLabel: String = "",
-    val rangeEndLabel: String = ""
+    val rangeEndLabel: String = "",
+    /** Smart insights for the selected month (see util/Insights.kt). */
+    val insights: SmartInsights = SmartInsights(
+        topCategoryName = null,
+        topCategoryAmountMinor = 0L,
+        dailyAverageSpendMinor = 0L,
+        savingsRatePercent = 0.0,
+        monthIncomeChangePercent = null,
+        monthExpenseChangePercent = null,
+        bestDayMillis = null,
+        bestDayAmountMinor = 0L,
+        worstDayMillis = null,
+        worstDayAmountMinor = 0L,
+        budgetAlerts = emptyList(),
+        projectedMonthSpendMinor = 0L
+    ),
+    /** Last 7 days (oldest first), income vs expense — for WeeklyBarChart. */
+    val weeklyBars: List<BarEntry> = emptyList(),
+    /** Expense per weekday Mon..Sun for the selected month. */
+    val weekdaySpend: List<WeekdaySpend> = emptyList(),
+    /** Top 5 merchants/shops by expense in the selected month. */
+    val topMerchants: List<MerchantTotal> = emptyList(),
+    val daysElapsedInMonth: Int = 0,
+    val daysRemainingInMonth: Int = 0
 )
 
 class AnalyticsViewModel(
     private val transactionRepository: TransactionRepository,
     categoryRepository: CategoryRepository,
-    settingsRepository: SettingsRepository
+    settingsRepository: SettingsRepository,
+    /**
+     * Optional: budget alerts in [SmartInsights] only appear when a
+     * BudgetRepository is supplied. Kept nullable with a default so the
+     * existing AppViewModelFactory call (3 args) keeps compiling without
+     * any change; pass the repository to enable budget alerts.
+     */
+    private val budgetRepository: BudgetRepository? = null
 ) : ViewModel() {
 
     private val now = System.currentTimeMillis()
@@ -122,6 +163,27 @@ class AnalyticsViewModel(
     private val rangeExpense: Flow<Long> = combine(rangeStart, rangeEnd) { s, e -> s to e }
         .flatMapLatest { (s, e) -> transactionRepository.sumByTypeAndRange("EXPENSE", s, e) }
 
+    /**
+     * Last 7 days of transactions (independent of the selected month, so
+     * the weekly trend stays correct when the window crosses a month
+     * boundary). Uses only the existing getByDateRange DAO query.
+     */
+    private val recentTx: Flow<List<Transaction>> =
+        transactionRepository.getByDateRange(
+            DateUtils.startOfDay(now - 6 * 86_400_000L),
+            DateUtils.endOfDay(now)
+        )
+
+    /**
+     * This month's budgets for the budget alerts in SmartInsights.
+     * Empty when no BudgetRepository was supplied (see constructor note)
+     * — no DAO method is invented; BudgetRepository.getByMonth exists.
+     */
+    private val monthBudgets: Flow<List<com.rakibul.hisabflow.data.database.entity.Budget>> =
+        selectedMonth.flatMapLatest { month ->
+            budgetRepository?.getByMonth(DateUtils.monthKey(month)) ?: flowOf(emptyList())
+        }
+
     /** 12 grouped bars (Jan..Dec) for the selected month's year, income vs expense. */
     private val yearBars: Flow<List<BarEntry>> = selectedMonth.flatMapLatest { month ->
         val yearStart = DateUtils.startOfYear(month)
@@ -162,7 +224,8 @@ class AnalyticsViewModel(
     val uiState: StateFlow<AnalyticsUiState> = combine(
         monthIncome, monthExpense, prevIncome, prevExpense, lastYearIncome, lastYearExpense,
         dailyIncome, dailyExpense, rangeIncome, rangeExpense, yearBars, monthTx, categories,
-        selectedMonth, selectedDate, rangeStart, rangeEnd, settingsRepository.currencyCode
+        selectedMonth, selectedDate, rangeStart, rangeEnd, settingsRepository.currencyCode,
+        recentTx, monthBudgets
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val income = values[0] as Long
@@ -183,6 +246,9 @@ class AnalyticsViewModel(
         val rngStart = values[15] as Long
         val rngEnd = values[16] as Long
         val currencyCode = values[17] as String
+        val recentList = values[18] as List<Transaction>
+        val budgets = values[19] as List<com.rakibul.hisabflow.data.database.entity.Budget>
+        val currencySymbol = Currency.fromCode(currencyCode).symbol
 
         val daysInMonth = Calendar.getInstance().apply { timeInMillis = month }
             .getActualMaximum(Calendar.DAY_OF_MONTH)
@@ -193,6 +259,10 @@ class AnalyticsViewModel(
         val lowest = byDay.minByOrNull { it.value }
         val catNames = cats.associate { it.id to it.name }
         val catColors = cats.associate { it.id to it.colorArgb }
+        // Smart insights + weekly/weekday/merchant analysis, all computed
+        // from the lists already loaded above via the pure util/Insights.kt
+        // functions (FinanceCalculator only, Long minor units).
+        val weeklyTrend = computeWeeklyTrend(recentList, now)
         AnalyticsUiState(
             income = income,
             expense = expense,
@@ -224,7 +294,22 @@ class AnalyticsViewModel(
             monthLabel = formatMonthYear(month),
             dayLabel = formatDate(day),
             rangeStartLabel = formatDate(rngStart),
-            rangeEndLabel = formatDate(rngEnd)
+            rangeEndLabel = formatDate(rngEnd),
+            insights = computeInsights(
+                monthTransactions = txList,
+                previousMonthIncomeMinor = prevInc,
+                previousMonthExpenseMinor = prevExp,
+                categories = cats,
+                budgets = budgets,
+                nowMillis = now,
+                monthStartMillis = month,
+                currencySymbol = currencySymbol
+            ),
+            weeklyBars = weeklyTrend.map { BarEntry(it.label, it.incomeMinor, it.expenseMinor) },
+            weekdaySpend = computeWeekdaySpend(txList),
+            topMerchants = computeTopMerchants(txList),
+            daysElapsedInMonth = daysElapsedInMonth(month, now),
+            daysRemainingInMonth = daysRemainingInMonth(month, now)
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalyticsUiState())
 

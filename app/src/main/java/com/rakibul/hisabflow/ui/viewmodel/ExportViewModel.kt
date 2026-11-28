@@ -26,6 +26,21 @@ import java.util.Locale
 
 enum class ExportRange { THIS_MONTH, THIS_YEAR, ALL_TIME, CUSTOM }
 
+/**
+ * Aggregated numbers for a shareable report (PDF / formatted text).
+ * All money is Long minor units. Category breakdown covers EXPENSE only,
+ * largest first; top transactions are the largest in the period, any type.
+ */
+data class ShareReportData(
+    val title: String,
+    val periodLabel: String,
+    val incomeMinor: Long,
+    val expenseMinor: Long,
+    val savingsMinor: Long,
+    val categoryBreakdown: List<Pair<String, Long>>,
+    val topTransactions: List<com.rakibul.hisabflow.util.ReportTransactionRow>
+)
+
 data class ExportUiState(
     val accounts: List<Account> = emptyList(),
     val currencySymbol: String = "৳",
@@ -82,6 +97,63 @@ class ExportViewModel(
         val accounts = uiState.value.accounts.associateBy { it.id }
         val categories = categoryRepository.getAll().first().associateBy { it.id }
         return accounts to categories
+    }
+
+    /**
+     * Loads the aggregated numbers for a shareable report, for the scope the
+     * user picked in ShareScopeDialog. Reuses the existing
+     * [filteredTransactions] path and [FinanceCalculator] — no parallel data
+     * path. [range] is the Export screen's range; for a share dialog the
+     * THIS_YEAR choice is treated as all-time (the dialog offers month /
+     * all-time / custom only).
+     */
+    suspend fun loadShareReportData(
+        range: ExportRange,
+        customStart: Long?,
+        customEnd: Long?
+    ): ShareReportData {
+        val now = System.currentTimeMillis()
+        val list = filteredTransactions(range, customStart, customEnd, null, null)
+        val (_, categories) = lookups()
+        val income = list.filter { it.type == "INCOME" }.sumOf { it.amountMinor }
+        val expense = list.filter { it.type == "EXPENSE" }.sumOf { it.amountMinor }
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val grouped = list.filter { it.type == "EXPENSE" }
+            .groupBy { categories[it.categoryId]?.name ?: "Uncategorized" }
+            .mapValues { (_, txs) -> txs.sumOf { it.amountMinor } }
+            .entries.sortedByDescending { it.value }
+        val breakdown = if (grouped.size > 8) {
+            grouped.take(8).map { it.key to it.value } +
+                ("Other" to grouped.drop(8).sumOf { it.value })
+        } else {
+            grouped.map { it.key to it.value }
+        }
+        val top = list.sortedByDescending { it.amountMinor }.take(10).map { tx ->
+            com.rakibul.hisabflow.util.ReportTransactionRow(
+                dateLabel = dateFormat.format(Date(tx.dateEpochMillis)),
+                title = tx.title,
+                amountMinor = tx.amountMinor,
+                type = tx.type
+            )
+        }
+        val periodLabel = when (range) {
+            ExportRange.THIS_MONTH ->
+                SimpleDateFormat("MMMM yyyy", Locale.US).format(Date(now))
+            ExportRange.ALL_TIME, ExportRange.THIS_YEAR -> "All time"
+            ExportRange.CUSTOM -> {
+                val fmt = SimpleDateFormat("dd MMM yyyy", Locale.US)
+                "${fmt.format(Date(customStart ?: 0L))} - ${fmt.format(Date(customEnd ?: now))}"
+            }
+        }
+        return ShareReportData(
+            title = "HisabFlow Report",
+            periodLabel = periodLabel,
+            incomeMinor = income,
+            expenseMinor = expense,
+            savingsMinor = FinanceCalculator.netSavings(income, expense),
+            categoryBreakdown = breakdown,
+            topTransactions = top
+        )
     }
 
     /** Builds the transactions CSV for the chosen filters. Returns (fileName, content). */

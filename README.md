@@ -4,12 +4,13 @@ A complete Android money-manager app: income, expenses, transfers, budgets,
 savings goals, loans, reminders, financial notes, analytics and more — fully
 offline, with a PIN lock and 8 themes.
 
-> **v1.0.0 — foundation.** The Gradle scaffold, Room database (12 entities),
-> repositories, calculation layer, theme system, navigation (40 routes) and
-> the real onboarding flow (splash → welcome → permissions → setup → home)
-> are in place. Screens beyond home/onboarding are marked
-> `TODO(HisabFlow)` and show a "under construction" placeholder until later
-> agents build them.
+> **v1.1.0 — neon liquid-glass redesign.** Animated wave background, glowing
+> glass cards and bottom nav, Home rebuilt to the user's reference image
+> (live clock, big balance card with income/expense pills, accounts list
+> removed from Home — one summary strip + View All), Smart Insights, new
+> Analytics (weekly trend, weekday heatmap, top merchants, spend forecast),
+> and real PDF + formatted-text sharing via share sheet or WhatsApp.
+> No emoji anywhere in the app.
 
 ## Architecture
 

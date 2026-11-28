@@ -35,16 +35,24 @@ import com.rakibul.hisabflow.ui.components.LegendDot
 import com.rakibul.hisabflow.ui.components.MonthPickerRow
 import com.rakibul.hisabflow.ui.components.MonthlyBarChart
 import com.rakibul.hisabflow.ui.components.SectionHeader
+import com.rakibul.hisabflow.ui.components.ShareReportButton
 import com.rakibul.hisabflow.ui.components.TrendLineChart
+import com.rakibul.hisabflow.ui.components.WeekdayHeatmap
+import com.rakibul.hisabflow.ui.components.WeeklyBarChart
+import com.rakibul.hisabflow.ui.components.formatDate
 import com.rakibul.hisabflow.ui.viewmodel.AnalyticsViewModel
 import com.rakibul.hisabflow.util.formatMoney
 import java.util.Calendar
 import kotlin.math.roundToInt
 
-private enum class AnalyticsTab { MONTH, YEAR, CATEGORY, RANGE }
+private enum class AnalyticsTab { MONTH, YEAR, CATEGORY, RANGE, INSIGHTS }
 
 @Composable
-fun AnalyticsScreen(viewModel: AnalyticsViewModel) {
+fun AnalyticsScreen(
+    viewModel: AnalyticsViewModel,
+    /** Opens the share-report dialog (PDF / formatted text, sheet or WhatsApp). */
+    onShareClick: () -> Unit = {}
+) {
     val state by viewModel.uiState.collectAsState()
     val monthMillis by viewModel.selectedMonth.collectAsState()
     val dayMillis by viewModel.selectedDate.collectAsState()
@@ -54,6 +62,8 @@ fun AnalyticsScreen(viewModel: AnalyticsViewModel) {
     var selectedBar by remember { mutableStateOf<Int?>(null) }
     var selectedSlice by remember { mutableStateOf<Int?>(null) }
     var selectedTrend by remember { mutableStateOf<Int?>(null) }
+    var selectedWeek by remember { mutableStateOf<Int?>(null) }
+    var selectedWeekday by remember { mutableStateOf<Int?>(null) }
     var categoryType by remember { mutableStateOf("EXPENSE") }
 
     LazyColumn(
@@ -76,6 +86,8 @@ fun AnalyticsScreen(viewModel: AnalyticsViewModel) {
                     )
                 }
             }
+            Spacer(Modifier.height(4.dp))
+            ShareReportButton(onClick = onShareClick)
         }
 
         when (tab) {
@@ -226,6 +238,169 @@ fun AnalyticsScreen(viewModel: AnalyticsViewModel) {
                         StatRow("Income", state.rangeIncome, state.currencySymbol, MaterialTheme.colorScheme.primary)
                         StatRow("Expense", state.rangeExpense, state.currencySymbol, MaterialTheme.colorScheme.error)
                         StatRow("Net", state.rangeNet, state.currencySymbol, MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            }
+
+            AnalyticsTab.INSIGHTS -> {
+                val insights = state.insights
+                item {
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        MonthPickerRow(monthMillis, onMonthChange = { viewModel.setMonth(it) })
+                        Spacer(Modifier.height(8.dp))
+                        SectionHeader("Smart insights — ${state.monthLabel}")
+                        insights.topCategoryName?.let { name ->
+                            Text(
+                                "Top spending category: $name — " +
+                                    "${formatMoney(insights.topCategoryAmountMinor, state.currencySymbol)}",
+                                fontSize = 14.sp, fontWeight = FontWeight.SemiBold
+                            )
+                        } ?: Text("Top spending category: no expense yet in ${state.monthLabel}", fontSize = 14.sp)
+                        Text(
+                            "Daily average spend: ${formatMoney(insights.dailyAverageSpendMinor, state.currencySymbol)}",
+                            fontSize = 14.sp
+                        )
+                        Text(
+                            "Savings rate: ${(insights.savingsRatePercent).roundToInt()}%",
+                            fontSize = 14.sp, fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            "Income vs last month: ${changeText(insights.monthIncomeChangePercent?.div(100))} " +
+                                "(was ${formatMoney(state.prevIncome, state.currencySymbol)})",
+                            fontSize = 14.sp
+                        )
+                        Text(
+                            "Expense vs last month: ${changeText(insights.monthExpenseChangePercent?.div(100))} " +
+                                "(was ${formatMoney(state.prevExpense, state.currencySymbol)})",
+                            fontSize = 14.sp
+                        )
+                        insights.bestDayMillis?.let { day ->
+                            Text(
+                                "Best day (lowest spend): ${formatDate(day)} — " +
+                                    "${formatMoney(insights.bestDayAmountMinor, state.currencySymbol)}",
+                                fontSize = 14.sp
+                            )
+                        }
+                        insights.worstDayMillis?.let { day ->
+                            Text(
+                                "Worst day (highest spend): ${formatDate(day)} — " +
+                                    "${formatMoney(insights.worstDayAmountMinor, state.currencySymbol)}",
+                                fontSize = 14.sp
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        SectionHeader("Budget alerts")
+                        if (insights.budgetAlerts.isEmpty()) {
+                            Text("No budget alerts for ${state.monthLabel}.", fontSize = 14.sp)
+                        } else {
+                            insights.budgetAlerts.forEach { alert ->
+                                Text(alert, fontSize = 14.sp, color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+                item {
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        SectionHeader("Weekly trend — last 7 days")
+                        WeeklyBarChart(
+                            entries = state.weeklyBars,
+                            selectedIndex = selectedWeek,
+                            onSelect = { selectedWeek = it },
+                            currencySymbol = state.currencySymbol
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            LegendDot(MaterialTheme.colorScheme.primary, "Income")
+                            LegendDot(MaterialTheme.colorScheme.error, "Expense")
+                        }
+                        selectedWeek?.let { index ->
+                            val bar = state.weeklyBars.getOrNull(index)
+                            if (bar != null) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    "${bar.label}: income ${formatMoney(bar.incomeMinor, state.currencySymbol)}, " +
+                                        "expense ${formatMoney(bar.expenseMinor, state.currencySymbol)}",
+                                    fontSize = 14.sp, fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        } ?: Text("Tap a day to see its income and expense.", fontSize = 13.sp)
+                    }
+                }
+                item {
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        SectionHeader("Spending heatmap by weekday — ${state.monthLabel}")
+                        WeekdayHeatmap(
+                            cells = state.weekdaySpend,
+                            selectedIndex = selectedWeekday,
+                            onSelect = { selectedWeekday = it },
+                            currencySymbol = state.currencySymbol
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        selectedWeekday?.let { index ->
+                            val cell = state.weekdaySpend.getOrNull(index)
+                            if (cell != null) {
+                                Text(
+                                    "${cell.label}s in ${state.monthLabel}: " +
+                                        "${formatMoney(cell.totalMinor, state.currencySymbol)}",
+                                    fontSize = 14.sp, fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        } ?: Text("Tap a weekday to see its total spend.", fontSize = 13.sp)
+                    }
+                }
+                item {
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        SectionHeader("Top merchants — ${state.monthLabel}")
+                        if (state.topMerchants.isEmpty()) {
+                            EmptyState(
+                                "No merchant spending",
+                                "Add expense transactions with a merchant or shop name in ${state.monthLabel} to see the top 5 here."
+                            )
+                        } else {
+                            state.topMerchants.forEachIndexed { index, merchant ->
+                                Row(
+                                    Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        "${index + 1}. ${merchant.name} (${merchant.transactionCount} transactions)",
+                                        fontSize = 14.sp
+                                    )
+                                    Text(
+                                        formatMoney(merchant.totalMinor, state.currencySymbol),
+                                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                item {
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        SectionHeader("Forecast — ${state.monthLabel}")
+                        if (state.daysElapsedInMonth <= 0) {
+                            Text("This month has not started yet — no spending days have elapsed.", fontSize = 14.sp)
+                        } else {
+                            Text(
+                                "At this pace you will spend " +
+                                    "${formatMoney(insights.projectedMonthSpendMinor, state.currencySymbol)} this month.",
+                                fontSize = 15.sp, fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "Spent so far: ${formatMoney(state.expense, state.currencySymbol)} " +
+                                    "in ${state.daysElapsedInMonth} days " +
+                                    "(daily average ${formatMoney(insights.dailyAverageSpendMinor, state.currencySymbol)}).",
+                                fontSize = 14.sp
+                            )
+                            if (state.daysRemainingInMonth > 0) {
+                                Text(
+                                    "${state.daysRemainingInMonth} days remaining in ${state.monthLabel}.",
+                                    fontSize = 14.sp
+                                )
+                            } else {
+                                Text("Month ended — final spend ${formatMoney(state.expense, state.currencySymbol)}.", fontSize = 14.sp)
+                            }
+                        }
                     }
                 }
             }

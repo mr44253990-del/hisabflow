@@ -31,16 +31,26 @@ import com.rakibul.hisabflow.ui.components.DropdownField
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.ScreenTopBar
 import com.rakibul.hisabflow.ui.components.SectionHeader
+import com.rakibul.hisabflow.ui.components.ShareDestination
+import com.rakibul.hisabflow.ui.components.ShareFormat
+import com.rakibul.hisabflow.ui.components.ShareReportButton
+import com.rakibul.hisabflow.ui.components.ShareScope
+import com.rakibul.hisabflow.ui.components.ShareScopeDialog
 import com.rakibul.hisabflow.ui.viewmodel.ExportRange
 import com.rakibul.hisabflow.ui.viewmodel.ExportViewModel
 import com.rakibul.hisabflow.util.DateUtils
+import com.rakibul.hisabflow.util.PdfReportGenerator
+import com.rakibul.hisabflow.util.ShareHelper
+import com.rakibul.hisabflow.util.TextReportFormatter
 import kotlinx.coroutines.launch
 
 /**
  * Export screen. CSV files are UTF-8 with a BOM (Excel-compatible) and proper
  * escaping. The printable report is an HTML file — open it in a browser and
- * Print -> Save as PDF. HisabFlow has no PDF library, so no file here is
- * ever labelled PDF.
+ * Print -> Save as PDF. The "Share report" section below is different: it
+ * generates a REAL PDF with android.graphics.pdf.PdfDocument (no library)
+ * or a formatted text report, and shares it via the system share sheet or
+ * WhatsApp — that PDF is a genuine PDF file.
  */
 @Composable
 fun ExportScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
@@ -54,6 +64,7 @@ fun ExportScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
     var customEnd by remember { mutableStateOf(System.currentTimeMillis()) }
     var account by remember { mutableStateOf<com.rakibul.hisabflow.data.database.entity.Account?>(null) }
     var type by remember { mutableStateOf<String?>(null) }
+    var showShareDialog by remember { mutableStateOf(false) }
 
     // The pending file content is held until the user picks a location.
     var pending by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -198,6 +209,17 @@ fun ExportScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                 )
             }
+            item { SectionHeader("Share report") }
+            item {
+                ShareReportButton(onClick = { showShareDialog = true })
+                Text(
+                    "Share a summary report (income, expense, savings, spending by " +
+                        "category, top transactions) as a real PDF or formatted text, " +
+                        "via the share sheet or WhatsApp.",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                )
+            }
             if (message != null) {
                 item {
                     GlassCard(Modifier.fillMaxWidth()) {
@@ -207,5 +229,72 @@ fun ExportScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
             }
             item { Spacer(Modifier.height(80.dp)) }
         }
+    }
+
+    if (showShareDialog) {
+        ShareScopeDialog(
+            onDismiss = { showShareDialog = false },
+            onShare = { shareScope, format, destination, dialogStart, dialogEnd ->
+                showShareDialog = false
+                scope.launch {
+                    runCatching {
+                        val shareRange = when (shareScope) {
+                            ShareScope.THIS_MONTH -> ExportRange.THIS_MONTH
+                            ShareScope.ALL_TIME -> ExportRange.ALL_TIME
+                            ShareScope.CUSTOM -> ExportRange.CUSTOM
+                        }
+                        val data = viewModel.loadShareReportData(
+                            shareRange, dialogStart, dialogEnd
+                        )
+                        val symbol = state.currencySymbol
+                        val ok = when (format) {
+                            ShareFormat.PDF -> {
+                                val file = PdfReportGenerator.generateMonthlyReportPdf(
+                                    context = context,
+                                    title = data.title,
+                                    periodLabel = data.periodLabel,
+                                    incomeMinor = data.incomeMinor,
+                                    expenseMinor = data.expenseMinor,
+                                    savingsMinor = data.savingsMinor,
+                                    categoryBreakdown = data.categoryBreakdown,
+                                    topTransactions = data.topTransactions,
+                                    currencySymbol = symbol
+                                )
+                                when (destination) {
+                                    ShareDestination.WHATSAPP -> ShareHelper.shareViaWhatsApp(
+                                        context, "${data.title} - ${data.periodLabel}", file
+                                    )
+                                    ShareDestination.SHEET -> ShareHelper.sharePdf(
+                                        context, file, "Share report"
+                                    )
+                                }
+                            }
+                            ShareFormat.TEXT -> {
+                                val text = TextReportFormatter.formatReport(
+                                    title = data.title,
+                                    periodLabel = data.periodLabel,
+                                    incomeMinor = data.incomeMinor,
+                                    expenseMinor = data.expenseMinor,
+                                    savingsMinor = data.savingsMinor,
+                                    categoryBreakdown = data.categoryBreakdown,
+                                    topTransactions = data.topTransactions,
+                                    currencySymbol = symbol
+                                )
+                                when (destination) {
+                                    ShareDestination.WHATSAPP -> ShareHelper.shareViaWhatsApp(
+                                        context, text, null
+                                    )
+                                    ShareDestination.SHEET -> ShareHelper.shareText(
+                                        context, text, "Share report"
+                                    )
+                                }
+                            }
+                        }
+                        if (ok) "Report shared." else "Could not share — no app available."
+                    }.onSuccess { viewModel.onExportSaved(it) }
+                        .onFailure { viewModel.onExportSaved("Could not build the report: ${it.message}") }
+                }
+            }
+        )
     }
 }

@@ -1,8 +1,18 @@
 # HisabFlow — Feature Completion Report
 
-**Version:** 1.0.0 (versionCode 1) · **Min SDK:** 26 (Android 8.0) · **Target/Compile SDK:** 34
+**Version:** 1.1.0 (versionCode 2) · **Min SDK:** 26 (Android 8.0) · **Target/Compile SDK:** 34
 **Stack:** Kotlin, Jetpack Compose (Material 3), Room, DataStore, Coroutines/Flow, manual DI (no Hilt), offline-first.
 **Repo:** https://github.com/mr44253990-del/hisabflow
+
+## v1.1.0 — Neon liquid-glass redesign (user feedback, tested on his phone)
+
+- **Splash redesigned:** animated neon wave background + vector wallet logo reveal (scale/fade/glow pulse), gradient wordmark. No emoji anywhere in the app (verified: Python emoji scan over `app/src/main` returns 0 hits; decorative symbols replaced with Material icons).
+- **Dynamic liquid glass system:** `WaveBackground` (slow-drifting blue/purple/pink Canvas blobs, `infiniteTransition`, no heavy blur), `NeonGlassCard` (translucent surface, gradient border, soft glow), `GlassPill`, glowing floating bottom nav with gradient centre + button, vector `WalletArt` (no raster asset, no emoji). Applied to Home, Transactions, Analysis, Notes, dialogs and bottom sheets.
+- **Home redesigned to the reference image:** greeting top-left + live HH:mm clock top-right (green dot, updates every minute); big glowing Total Balance card with vector wallet art and Income/Expense as two side-by-side pills (cyan / pink, vertical accent bars); eye toggle to hide balance. **The full Accounts list is removed from Home** — instead an "Accounts" header with a "View All" pill plus ONE compact summary strip ("N accounts • Total ৳X"), both navigating to the full Accounts screen (`Routes.ACCOUNTS`), which still exists with list/detail/add/archive.
+- **Smart Insights on Home** (all from real Room data via shared `util.computeInsights`, never hardcoded): top spending category, daily average spend, savings rate, income/expense vs last month, budget alerts (≥80%), projected month spend at current pace.
+- **New Analytics (Insights tab):** weekly income-vs-expense trend chart (tap a day for amounts), spending heatmap by weekday (Mon–Sun), top 5 merchants, forecast/pace card ("At this pace you will spend ৳X this month", days elapsed/remaining). 9 new unit tests for Insights.
+- **Share — real PDF + formatted text + WhatsApp:** Share button on Home balance card, Analytics and Export. Scope picker (this month / all time / custom range), format picker (real PDF via `android.graphics.pdf.PdfDocument` — A4, 48pt margins, header, summary, category breakdown with %, top transactions, multi-page — or beautifully formatted plain text with aligned columns and section dividers), destination picker (system share sheet or direct WhatsApp via `setPackage("com.whatsapp")` with fallback to the sheet when WhatsApp is not installed). PDF is shared via FileProvider (`cacheDir/reports/`); works fully offline. CSV/JSON export still works.
+- **Wiring fixed in integration:** `AppViewModelFactory` now passes `budgetRepository` + `categoryRepository` to `HomeViewModel` and `budgetRepository` to `AnalyticsViewModel`, so budget alerts and top-category names actually work; NavHost wires `onNavigateToAccounts` and the shared share dialog.
 
 > Money is stored as minor units (`Long`, paisa) everywhere — never `Double`/`Float` for amounts.
 > All balance/income/expense math goes through the single layer `domain/FinanceCalculator`.
@@ -51,7 +61,7 @@
 
 ## Honest limitations (not hidden)
 
-1. **No native PDF export.** The export offers a printable HTML report (open in a browser → Print → Save as PDF). The file is honestly labelled HTML, never PDF.
+1. **PDF export is now real (v1.1).** The old HTML-report path still exists in Export, but Share now generates a genuine PDF via `android.graphics.pdf.PdfDocument`.
 2. **Reminders are in-app only.** There is no WorkManager/AlarmManager/system-notification scheduling; reminders appear in the Reminders list and the notification toggles are stored but do not post system notifications.
 3. **Language preference is saved but the UI is English-only.** `language` is stored in DataStore; there is no Bengali (`values-bn`) translation yet.
 4. **Glass-strength setting is saved but not yet applied.** `glassStrength` is stored in AppSettings and included in backup/restore, but `GlassCard` does not read it yet — the slider changes a stored value with no visual effect.

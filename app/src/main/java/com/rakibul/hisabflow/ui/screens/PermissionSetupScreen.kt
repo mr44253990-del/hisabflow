@@ -2,14 +2,24 @@ package com.rakibul.hisabflow.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,9 +47,9 @@ fun PermissionSetupScreen(onContinue: () -> Unit) {
         )
         Spacer(Modifier.height(24.dp))
         GlassCard {
-            PermissionRow("🔔", "Notifications", "Only for bill and goal reminders you set.")
-            PermissionRow("🖼️", "Photo picker", "Only when you attach a receipt to a transaction.")
-            PermissionRow("👆", "Biometric", "Only if you enable fingerprint unlock in Security.")
+            PermissionRow(Icons.Filled.Notifications, "Notifications", "Only for bill and goal reminders you set.")
+            PermissionRow(Icons.Filled.Image, "Photo picker", "Only when you attach a receipt to a transaction.")
+            PermissionRow(Icons.Filled.Fingerprint, "Biometric", "Only if you enable fingerprint unlock in Security.")
         }
         Spacer(Modifier.height(28.dp))
         AppButton("Continue", onClick = onContinue)
@@ -49,9 +59,18 @@ fun PermissionSetupScreen(onContinue: () -> Unit) {
 }
 
 @Composable
-private fun PermissionRow(icon: String, title: String, body: String) {
+private fun PermissionRow(icon: ImageVector, title: String, body: String) {
     Column(Modifier.padding(vertical = 8.dp)) {
-        Text("$icon  $title", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        }
         Text(body, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
     }
 }

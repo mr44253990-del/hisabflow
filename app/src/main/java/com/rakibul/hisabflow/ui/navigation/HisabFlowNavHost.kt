@@ -1,19 +1,26 @@
 package com.rakibul.hisabflow.ui.navigation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Note
 import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,9 +29,19 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -33,6 +50,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.rakibul.hisabflow.ui.components.ShareDestination
+import com.rakibul.hisabflow.ui.components.ShareFormat
+import com.rakibul.hisabflow.ui.components.ShareScope
+import com.rakibul.hisabflow.ui.components.ShareScopeDialog
+import com.rakibul.hisabflow.ui.viewmodel.ExportRange
+import com.rakibul.hisabflow.ui.viewmodel.ExportViewModel
+import com.rakibul.hisabflow.util.PdfReportGenerator
+import com.rakibul.hisabflow.util.ShareHelper
+import com.rakibul.hisabflow.util.TextReportFormatter
+import kotlinx.coroutines.launch
 import com.rakibul.hisabflow.ui.screens.ComingSoonScreen
 import com.rakibul.hisabflow.ui.screens.HomeScreen
 import com.rakibul.hisabflow.ui.screens.InitialSetupScreen
@@ -128,6 +155,14 @@ fun HisabFlowNavHost(
     // transfer / note / quick entry) instead of jumping straight to expense.
     var showAddChooser by remember { mutableStateOf(false) }
     val chooserFormViewModel: TransactionFormViewModel = viewModel(factory = factory)
+    // Share-report dialog (Home balance card + Analytics): one shared dialog
+    // here so both screens use the same scope/format/destination picker and
+    // the same ExportViewModel data loading as the Export screen.
+    val context = LocalContext.current
+    val shareScope = rememberCoroutineScope()
+    var showShareDialog by remember { mutableStateOf(false) }
+    val exportViewModel: ExportViewModel = viewModel(factory = factory)
+    val exportState by exportViewModel.uiState.collectAsState()
     // PIN gate (feature/tools-settings): checked once setup is complete.
     var pinLocked by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(setupComplete) {
@@ -137,40 +172,13 @@ fun HisabFlowNavHost(
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = currentRoute == Routes.HOME,
-                        onClick = { navController.navigate(Routes.HOME) { popUpTo(Routes.HOME) } },
-                        icon = { Icon(Icons.Filled.Home, contentDescription = "Home") },
-                        label = { Text("Home") }
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute == Routes.TRANSACTIONS,
-                        onClick = { navController.navigate(Routes.TRANSACTIONS) { popUpTo(Routes.HOME) } },
-                        icon = { Icon(Icons.Filled.Receipt, contentDescription = "Transactions") },
-                        label = { Text("Transactions") }
-                    )
-                    // Centre Add button: open the chooser sheet.
-                    Box(Modifier.padding(horizontal = 4.dp)) {
-                        FloatingActionButton(
-                            onClick = { showAddChooser = true },
-                            shape = CircleShape,
-                            modifier = Modifier.size(56.dp)
-                        ) { Icon(Icons.Filled.Add, contentDescription = "Add") }
-                    }
-                    NavigationBarItem(
-                        selected = currentRoute == Routes.ANALYTICS,
-                        onClick = { navController.navigate(Routes.ANALYTICS) { popUpTo(Routes.HOME) } },
-                        icon = { Icon(Icons.Filled.Analytics, contentDescription = "Analysis") },
-                        label = { Text("Analysis") }
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute == Routes.NOTES,
-                        onClick = { navController.navigate(Routes.NOTES) { popUpTo(Routes.HOME) } },
-                        icon = { Icon(Icons.Filled.Note, contentDescription = "Notes") },
-                        label = { Text("Notes") }
-                    )
-                }
+                GlassBottomNav(
+                    currentRoute = currentRoute,
+                    onTabClick = { route ->
+                        navController.navigate(route) { popUpTo(Routes.HOME) }
+                    },
+                    onAddClick = { showAddChooser = true }
+                )
             }
         }
     ) { innerPadding ->
@@ -182,6 +190,70 @@ fun HisabFlowNavHost(
                 onAddExpense = { navController.navigate(Routes.ADD_EXPENSE) },
                 onTransfer = { navController.navigate(Routes.TRANSFER) },
                 onAddNote = { navController.navigate(Routes.ADD_NOTE) }
+            )
+        }
+        if (showShareDialog) {
+            ShareScopeDialog(
+                onDismiss = { showShareDialog = false },
+                onShare = { shareScopeChoice, format, destination, dialogStart, dialogEnd ->
+                    showShareDialog = false
+                    shareScope.launch {
+                        runCatching {
+                            val shareRange = when (shareScopeChoice) {
+                                ShareScope.THIS_MONTH -> ExportRange.THIS_MONTH
+                                ShareScope.ALL_TIME -> ExportRange.ALL_TIME
+                                ShareScope.CUSTOM -> ExportRange.CUSTOM
+                            }
+                            val data = exportViewModel.loadShareReportData(
+                                shareRange, dialogStart, dialogEnd
+                            )
+                            val symbol = exportState.currencySymbol
+                            when (format) {
+                                ShareFormat.PDF -> {
+                                    val file = PdfReportGenerator.generateMonthlyReportPdf(
+                                        context = context,
+                                        title = data.title,
+                                        periodLabel = data.periodLabel,
+                                        incomeMinor = data.incomeMinor,
+                                        expenseMinor = data.expenseMinor,
+                                        savingsMinor = data.savingsMinor,
+                                        categoryBreakdown = data.categoryBreakdown,
+                                        topTransactions = data.topTransactions,
+                                        currencySymbol = symbol
+                                    )
+                                    when (destination) {
+                                        ShareDestination.WHATSAPP -> ShareHelper.shareViaWhatsApp(
+                                            context, "${data.title} - ${data.periodLabel}", file
+                                        )
+                                        ShareDestination.SHEET -> ShareHelper.sharePdf(
+                                            context, file, "Share report"
+                                        )
+                                    }
+                                }
+                                ShareFormat.TEXT -> {
+                                    val text = TextReportFormatter.formatReport(
+                                        title = data.title,
+                                        periodLabel = data.periodLabel,
+                                        incomeMinor = data.incomeMinor,
+                                        expenseMinor = data.expenseMinor,
+                                        savingsMinor = data.savingsMinor,
+                                        categoryBreakdown = data.categoryBreakdown,
+                                        topTransactions = data.topTransactions,
+                                        currencySymbol = symbol
+                                    )
+                                    when (destination) {
+                                        ShareDestination.WHATSAPP -> ShareHelper.shareViaWhatsApp(
+                                            context, text, null
+                                        )
+                                        ShareDestination.SHEET -> ShareHelper.shareText(
+                                            context, text, "Share report"
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             )
         }
         NavHost(
@@ -230,7 +302,11 @@ fun HisabFlowNavHost(
             }
             composable(Routes.HOME) {
                 val homeViewModel: HomeViewModel = viewModel(factory = factory)
-                HomeScreen(homeViewModel, displayName, hideBalance = hideBalance)
+                HomeScreen(
+                    homeViewModel, displayName, hideBalance = hideBalance,
+                    onNavigateToAccounts = { navController.navigate(Routes.ACCOUNTS) },
+                    onShareClick = { showShareDialog = true }
+                )
             }
             // --- Core finance screens (feature/core-finance) ---
             composable(Routes.TRANSACTIONS) {
@@ -285,7 +361,10 @@ fun HisabFlowNavHost(
             }
             composable(Routes.ANALYTICS) {
                 val analyticsViewModel: AnalyticsViewModel = viewModel(factory = factory)
-                AnalyticsScreen(analyticsViewModel)
+                AnalyticsScreen(
+                    analyticsViewModel,
+                    onShareClick = { showShareDialog = true }
+                )
             }
             composable(Routes.NOTES) {
                 val notesViewModel: NotesViewModel = viewModel(factory = factory)
@@ -611,6 +690,154 @@ fun HisabFlowNavHost(
                 )
             }
         }
+    }
+}
+
+/**
+ * Floating glowing-glass bottom navigation. Same destinations and routes
+ * as the old NavigationBar — only the visuals changed: a translucent
+ * bar with a gradient border, a pill highlight on the selected item,
+ * and a big glowing gradient "+" button in the centre.
+ */
+@Composable
+private fun GlassBottomNav(
+    currentRoute: String?,
+    onTabClick: (String) -> Unit,
+    onAddClick: () -> Unit
+) {
+    val barShape = RoundedCornerShape(28.dp)
+    val primary = MaterialTheme.colorScheme.primary
+    val borderBrush = Brush.linearGradient(
+        listOf(
+            Color.White.copy(alpha = 0.35f),
+            primary.copy(alpha = 0.45f),
+            Color.White.copy(alpha = 0.10f)
+        )
+    )
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(
+                    elevation = 16.dp,
+                    shape = barShape,
+                    ambientColor = primary.copy(alpha = 0.4f),
+                    spotColor = primary.copy(alpha = 0.4f)
+                )
+                .background(
+                    MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+                    barShape
+                )
+                .border(1.dp, borderBrush, barShape)
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            GlassNavItem(
+                selected = currentRoute == Routes.HOME,
+                icon = Icons.Filled.Home,
+                label = "Home",
+                contentDescription = "Home",
+                onClick = { onTabClick(Routes.HOME) }
+            )
+            GlassNavItem(
+                selected = currentRoute == Routes.TRANSACTIONS,
+                icon = Icons.Filled.Receipt,
+                label = "Transactions",
+                contentDescription = "Transactions",
+                onClick = { onTabClick(Routes.TRANSACTIONS) }
+            )
+            // Centre Add button: open the chooser sheet.
+            Box(
+                Modifier.weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(60.dp)
+                        .shadow(
+                            elevation = 14.dp,
+                            shape = CircleShape,
+                            ambientColor = Color(0xFFFF2E9A).copy(alpha = 0.55f),
+                            spotColor = Color(0xFF7B2FFF).copy(alpha = 0.55f)
+                        )
+                        .background(
+                            Brush.linearGradient(
+                                listOf(Color(0xFF1E5BFF), Color(0xFF7B2FFF), Color(0xFFFF2E9A))
+                            ),
+                            CircleShape
+                        )
+                        .border(1.5.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                        .clip(CircleShape)
+                        .clickable(onClick = onAddClick),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.Add,
+                        contentDescription = "Add",
+                        tint = Color.White,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+            }
+            GlassNavItem(
+                selected = currentRoute == Routes.ANALYTICS,
+                icon = Icons.Filled.Analytics,
+                label = "Analysis",
+                contentDescription = "Analysis",
+                onClick = { onTabClick(Routes.ANALYTICS) }
+            )
+            GlassNavItem(
+                selected = currentRoute == Routes.NOTES,
+                icon = Icons.Filled.Note,
+                label = "Notes",
+                contentDescription = "Notes",
+                onClick = { onTabClick(Routes.NOTES) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.GlassNavItem(
+    selected: Boolean,
+    icon: ImageVector,
+    label: String,
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    val pillShape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .clip(pillShape)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                else Color.Transparent,
+                pillShape
+            )
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+            modifier = Modifier.size(24.dp)
+        )
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+        )
     }
 }
 
