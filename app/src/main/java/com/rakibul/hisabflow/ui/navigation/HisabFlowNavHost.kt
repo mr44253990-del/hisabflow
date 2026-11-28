@@ -55,6 +55,18 @@ import com.rakibul.hisabflow.ui.components.ShareFormat
 import com.rakibul.hisabflow.ui.components.ShareScope
 import com.rakibul.hisabflow.ui.components.ShareScopeDialog
 import com.rakibul.hisabflow.ui.viewmodel.ExportRange
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.rakibul.hisabflow.data.database.DatabaseProvider
+import com.rakibul.hisabflow.ui.screens.ai.AiAssistantScreen
+import com.rakibul.hisabflow.ui.screens.ai.AiSettingsScreen
+import com.rakibul.hisabflow.ui.screens.tools.ShareCustomizeScreen
+import com.rakibul.hisabflow.ui.viewmodel.AiAssistantViewModel
+import com.rakibul.hisabflow.ui.viewmodel.AiAssistantViewModelFactory
+import com.rakibul.hisabflow.ui.viewmodel.AiSettingsViewModel
+import com.rakibul.hisabflow.ui.viewmodel.AiSettingsViewModelFactory
 import com.rakibul.hisabflow.util.PdfReportGenerator
 import com.rakibul.hisabflow.util.ShareHelper
 import com.rakibul.hisabflow.util.TextReportFormatter
@@ -160,6 +172,9 @@ fun HisabFlowNavHost(
     val context = LocalContext.current
     val shareScope = rememberCoroutineScope()
     var showShareDialog by remember { mutableStateOf(false) }
+    // v1.2: report-customize overlay (sections, order, filters) opened from
+    // the share dialog; it uses the same ExportViewModel as ExportScreen.
+    var showShareCustomize by remember { mutableStateOf(false) }
     val exportViewModel: ExportViewModel = viewModel(factory = factory)
     val exportState by exportViewModel.uiState.collectAsState()
     // PIN gate (feature/tools-settings): checked once setup is complete.
@@ -194,6 +209,7 @@ fun HisabFlowNavHost(
         if (showShareDialog) {
             ShareScopeDialog(
                 onDismiss = { showShareDialog = false },
+                onCustomize = { showShareDialog = false; showShareCustomize = true },
                 onShare = { shareScopeChoice, format, destination, dialogStart, dialogEnd ->
                     showShareDialog = false
                     shareScope.launch {
@@ -207,17 +223,18 @@ fun HisabFlowNavHost(
                                 shareRange, dialogStart, dialogEnd
                             )
                             val symbol = exportState.currencySymbol
+                            // v1.2: the share flow now uses the saved report
+                            // template (sections, order, filters) and the
+                            // colorful multi-page PDF / formatted text, so
+                            // Home + Analytics share exactly what the user
+                            // customized in Export.
+                            val template = exportViewModel.reportTemplate.value
                             when (format) {
                                 ShareFormat.PDF -> {
-                                    val file = PdfReportGenerator.generateMonthlyReportPdf(
+                                    val file = PdfReportGenerator.generateCustomReportPdf(
                                         context = context,
-                                        title = data.title,
-                                        periodLabel = data.periodLabel,
-                                        incomeMinor = data.incomeMinor,
-                                        expenseMinor = data.expenseMinor,
-                                        savingsMinor = data.savingsMinor,
-                                        categoryBreakdown = data.categoryBreakdown,
-                                        topTransactions = data.topTransactions,
+                                        report = data,
+                                        template = template,
                                         currencySymbol = symbol
                                     )
                                     when (destination) {
@@ -230,14 +247,9 @@ fun HisabFlowNavHost(
                                     }
                                 }
                                 ShareFormat.TEXT -> {
-                                    val text = TextReportFormatter.formatReport(
-                                        title = data.title,
-                                        periodLabel = data.periodLabel,
-                                        incomeMinor = data.incomeMinor,
-                                        expenseMinor = data.expenseMinor,
-                                        savingsMinor = data.savingsMinor,
-                                        categoryBreakdown = data.categoryBreakdown,
-                                        topTransactions = data.topTransactions,
+                                    val text = TextReportFormatter.formatCustomReport(
+                                        report = data,
+                                        template = template,
                                         currencySymbol = symbol
                                     )
                                     when (destination) {
@@ -254,6 +266,21 @@ fun HisabFlowNavHost(
                     }
                 }
             )
+        }
+        // v1.2: full-screen customize overlay (Dialog so it draws above the
+        // NavHost regardless of composition order).
+        if (showShareCustomize) {
+            Dialog(
+                onDismissRequest = { showShareCustomize = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    ShareCustomizeScreen(exportViewModel) { showShareCustomize = false }
+                }
+            }
         }
         NavHost(
             navController = navController,
@@ -567,6 +594,29 @@ fun HisabFlowNavHost(
             }
             composable(Routes.ABOUT) {
                 AboutScreen { navController.popBackStack() }
+            }
+            // v1.2: AI Assistant (chat) + provider setup. ViewModels are
+            // built by their own factories (Context + database) so the
+            // AppViewModelFactory stays untouched.
+            composable(Routes.AI_ASSISTANT) {
+                val db = DatabaseProvider.get(context)
+                val aiViewModel: AiAssistantViewModel = viewModel(
+                    factory = AiAssistantViewModelFactory(context, db)
+                )
+                AiAssistantScreen(
+                    viewModel = aiViewModel,
+                    onBack = { navController.popBackStack() },
+                    onOpenSettings = { navController.navigate(Routes.AI_SETTINGS) }
+                )
+            }
+            composable(Routes.AI_SETTINGS) {
+                val aiSettingsViewModel: AiSettingsViewModel = viewModel(
+                    factory = AiSettingsViewModelFactory(context)
+                )
+                AiSettingsScreen(
+                    viewModel = aiSettingsViewModel,
+                    onBack = { navController.popBackStack() }
+                )
             }
             composable(Routes.ADD_NOTE) { backStackEntry ->
                 val notesViewModel: NotesViewModel = viewModel(factory = factory)

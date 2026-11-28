@@ -32,6 +32,7 @@ import com.rakibul.hisabflow.ui.components.AppButton
 import com.rakibul.hisabflow.ui.components.ColorPickerRow
 import com.rakibul.hisabflow.ui.components.DateField
 import com.rakibul.hisabflow.ui.components.GlassCard
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.GoalsViewModel
 import com.rakibul.hisabflow.util.parseAmountToMinorUnits
 
@@ -70,6 +71,7 @@ fun AddGoalScreen(
         }
     }
 
+    WaveBackground {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -134,5 +136,6 @@ fun AddGoalScreen(
             }
             Spacer(Modifier.height(80.dp))
         }
+    }
     }
 }

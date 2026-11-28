@@ -38,6 +38,7 @@ import com.rakibul.hisabflow.ui.components.AppOutlineButton
 import com.rakibul.hisabflow.ui.components.ConfirmDialog
 import com.rakibul.hisabflow.ui.components.EmptyState
 import com.rakibul.hisabflow.ui.components.GlassCard
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.TransactionSort
 import com.rakibul.hisabflow.ui.viewmodel.TransactionsViewModel
 import com.rakibul.hisabflow.util.DateUtils
@@ -131,6 +132,7 @@ fun TransactionsScreen(
             .toSortedMap(compareByDescending { it })
     }
 
+    WaveBackground {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -325,6 +327,7 @@ fun TransactionsScreen(
             }
             Spacer(Modifier.height(80.dp))
         }
+    }
     }
 
     if (confirmPurgeAll) {

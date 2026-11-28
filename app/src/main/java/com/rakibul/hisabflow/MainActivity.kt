@@ -7,6 +7,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModelProvider
+import com.rakibul.hisabflow.backup.BackupManager
 import com.rakibul.hisabflow.data.database.DatabaseProvider
 import com.rakibul.hisabflow.data.repository.AccountRepository
 import com.rakibul.hisabflow.data.repository.BudgetRepository
@@ -44,6 +45,12 @@ class MainActivity : ComponentActivity() {
             db, applicationContext
         )
         val mainViewModel = ViewModelProvider(this, factory)[MainViewModel::class.java]
+
+        // Daily auto local backup (only writes when the toggle in Settings
+        // is on and no auto backup exists for today yet).
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching { BackupManager(applicationContext, db).runAutoBackupIfDue() }
+        }
 
         setContent {
             val themeName by mainViewModel.theme.collectAsState()

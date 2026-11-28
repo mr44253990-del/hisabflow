@@ -33,6 +33,7 @@ import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.ScreenTopBar
 import com.rakibul.hisabflow.ui.components.SectionHeader
 import com.rakibul.hisabflow.ui.components.ToggleRow
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.SecurityViewModel
 
 /** True when the device has usable biometric hardware + enrolled biometrics. */
@@ -81,6 +82,7 @@ fun SecurityScreen(viewModel: SecurityViewModel, onBack: () -> Unit) {
     var showChange by remember { mutableStateOf(false) }
     var showRemove by remember { mutableStateOf(false) }
 
+    WaveBackground {
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar("Security", onBack)
         LazyColumn(
@@ -282,5 +284,6 @@ fun SecurityScreen(viewModel: SecurityViewModel, onBack: () -> Unit) {
             }
             item { Spacer(Modifier.height(80.dp)) }
         }
+    }
     }
 }

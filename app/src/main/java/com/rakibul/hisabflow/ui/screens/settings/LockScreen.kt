@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.sp
 import com.rakibul.hisabflow.ui.components.AppButton
 import com.rakibul.hisabflow.ui.components.AppOutlineButton
 import com.rakibul.hisabflow.ui.components.GlassCard
+import com.rakibul.hisabflow.ui.components.WaveBackground
+import com.rakibul.hisabflow.ui.components.NeonGlassCard
 import com.rakibul.hisabflow.ui.viewmodel.SecurityViewModel
 import kotlinx.coroutines.launch
 
@@ -84,6 +86,7 @@ fun LockScreen(viewModel: SecurityViewModel, onUnlocked: () -> Unit) {
         )
     }
 
+    WaveBackground {
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -98,7 +101,7 @@ fun LockScreen(viewModel: SecurityViewModel, onUnlocked: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(24.dp))
-        GlassCard(Modifier.fillMaxWidth()) {
+        NeonGlassCard(Modifier.fillMaxWidth()) {
             OutlinedTextField(
                 value = pin,
                 onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) pin = it },
@@ -119,5 +122,6 @@ fun LockScreen(viewModel: SecurityViewModel, onUnlocked: () -> Unit) {
                 AppOutlineButton(text = "Use biometrics", onClick = ::promptBiometrics)
             }
         }
+    }
     }
 }

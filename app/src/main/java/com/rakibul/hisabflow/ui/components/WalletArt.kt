@@ -66,6 +66,15 @@ fun WalletArt(modifier: Modifier = Modifier.size(120.dp)) {
             cornerRadius = CornerRadius(w * 0.08f)
         )
 
+        // Gloss highlight across the top of the wallet — the same liquid-
+        // glass shine as the new launcher icon.
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.28f),
+            topLeft = Offset(w * 0.24f, h * 0.31f),
+            size = Size(w * 0.52f, h * 0.05f),
+            cornerRadius = CornerRadius(w * 0.025f)
+        )
+
         // Inner flap line.
         drawRoundRect(
             color = Color.White.copy(alpha = 0.22f),

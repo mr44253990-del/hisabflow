@@ -28,6 +28,7 @@ import com.rakibul.hisabflow.ui.components.EmptyState
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.ResultRow
 import com.rakibul.hisabflow.ui.components.ScreenTopBar
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.ToolsViewModel
 import com.rakibul.hisabflow.util.formatMoney
 import com.rakibul.hisabflow.util.parseAmountToMinorUnits
@@ -57,6 +58,7 @@ fun BalanceAdjustmentScreen(viewModel: ToolsViewModel, onBack: () -> Unit) {
         }
     }
 
+    WaveBackground {
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar("Balance Adjustment", onBack)
         LazyColumn(
@@ -147,5 +149,6 @@ fun BalanceAdjustmentScreen(viewModel: ToolsViewModel, onBack: () -> Unit) {
             }
             item { Spacer(Modifier.height(80.dp)) }
         }
+    }
     }
 }

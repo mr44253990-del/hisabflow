@@ -2,6 +2,7 @@ package com.rakibul.hisabflow.data.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import com.rakibul.hisabflow.data.database.dao.AiChatMessageDao
 import com.rakibul.hisabflow.data.database.dao.AccountDao
 import com.rakibul.hisabflow.data.database.dao.AppSettingsDao
 import com.rakibul.hisabflow.data.database.dao.BudgetDao
@@ -13,6 +14,7 @@ import com.rakibul.hisabflow.data.database.dao.SavingsGoalDao
 import com.rakibul.hisabflow.data.database.dao.TransactionDao
 import com.rakibul.hisabflow.data.database.dao.UserProfileDao
 import com.rakibul.hisabflow.data.database.entity.Account
+import com.rakibul.hisabflow.data.database.entity.AiChatMessage
 import com.rakibul.hisabflow.data.database.entity.AppSettings
 import com.rakibul.hisabflow.data.database.entity.Budget
 import com.rakibul.hisabflow.data.database.entity.Category
@@ -38,9 +40,12 @@ import com.rakibul.hisabflow.data.database.entity.UserProfile
         Reminder::class,
         Loan::class,
         DebtPayment::class,
-        AppSettings::class
+        AppSettings::class,
+        AiChatMessage::class
     ],
-    version = 1,
+    // v2 (Agent D, v1.2): adds ai_chat_messages. A real migration keeps
+    // existing user data on upgrade (see DatabaseProvider.MIGRATION_1_2).
+    version = 2,
     exportSchema = false
 )
 abstract class HisabFlowDatabase : RoomDatabase() {
@@ -54,4 +59,5 @@ abstract class HisabFlowDatabase : RoomDatabase() {
     abstract fun reminderDao(): ReminderDao
     abstract fun loanDao(): LoanDao
     abstract fun settingsDao(): AppSettingsDao
+    abstract fun aiChatMessageDao(): AiChatMessageDao
 }

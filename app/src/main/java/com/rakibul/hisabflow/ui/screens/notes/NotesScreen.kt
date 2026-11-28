@@ -44,6 +44,7 @@ import com.rakibul.hisabflow.ui.components.DropdownField
 import com.rakibul.hisabflow.ui.components.EmptyState
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.formatDate
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.NotesDateFilter
 import com.rakibul.hisabflow.ui.viewmodel.NotesViewMode
 import com.rakibul.hisabflow.ui.viewmodel.NotesViewModel
@@ -57,6 +58,7 @@ fun NotesScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
 
+    WaveBackground {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -130,6 +132,7 @@ fun NotesScreen(
                 item { Spacer(Modifier.height(80.dp)) }
             }
         }
+    }
     }
 }
 

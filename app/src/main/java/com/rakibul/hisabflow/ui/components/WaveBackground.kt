@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -18,16 +19,18 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 
-// HisabFlow brand blobs.
-private val BlobBlue = Color(0xFF1E5BFF)
-private val BlobPurple = Color(0xFF7B2FFF)
-private val BlobPink = Color(0xFFFF2E9A)
+// Dark base under the blobs; the blobs themselves follow the active theme.
 private val WaveBase = Color(0xFF0B0B12)
 
 /**
  * Full-screen dark background with 4 large translucent colour blobs that
  * drift slowly (translate/scale only — no blur, so it stays cheap on
  * low-end devices).
+ *
+ * Blob colours come from the active theme's colour scheme
+ * (primary / secondary / tertiary), so every theme repaints the whole
+ * background, and the bottom-nav glow and card accents — which also read
+ * the scheme primary — change with it.
  *
  * There is no reduced-motion setting in SettingsRepository / AppSettings
  * (only `animationLevel`), so motion is controlled by [animate] alone:
@@ -39,6 +42,9 @@ fun WaveBackground(
     animate: Boolean = true,
     content: @Composable BoxScope.() -> Unit = {}
 ) {
+    val scheme = MaterialTheme.colorScheme
+    // Theme-driven blob colours: primary, secondary, tertiary, primary.
+    val blobColors = listOf(scheme.primary, scheme.secondary, scheme.tertiary, scheme.primary)
     val transition = rememberInfiniteTransition(label = "wave")
     val drift1 by transition.animateFloat(
         initialValue = 0f, targetValue = 1f,
@@ -69,22 +75,22 @@ fun WaveBackground(
             drawBlob(
                 center = Offset(w * (0.18f + 0.10f * d1), h * (0.12f + 0.08f * d2)),
                 radius = w * (0.55f + 0.08f * d3),
-                color = BlobBlue
+                color = blobColors[0]
             )
             drawBlob(
                 center = Offset(w * (0.88f - 0.12f * d2), h * (0.30f + 0.10f * d1)),
                 radius = w * (0.48f + 0.07f * d1),
-                color = BlobPurple
+                color = blobColors[1]
             )
             drawBlob(
                 center = Offset(w * (0.30f + 0.14f * d3), h * (0.86f - 0.08f * d2)),
                 radius = w * (0.52f + 0.08f * d2),
-                color = BlobPink
+                color = blobColors[2]
             )
             drawBlob(
                 center = Offset(w * (0.78f - 0.08f * d1), h * (0.82f + 0.06f * d3)),
                 radius = w * (0.38f + 0.06f * d3),
-                color = BlobBlue
+                color = blobColors[3]
             )
         }
         content()

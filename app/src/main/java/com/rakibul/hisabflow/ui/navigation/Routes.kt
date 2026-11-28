@@ -45,6 +45,8 @@ object Routes {
     const val LOCK = "lock"
     const val SETTINGS = "settings"
     const val ABOUT = "about"
+    const val AI_ASSISTANT = "ai_assistant"
+    const val AI_SETTINGS = "ai_settings"
     const val ADD_NOTE = "add_note"
     const val ADD_NOTE_EDIT = "add_note/{noteId}"
     const val ADD_ACCOUNT = "add_account"

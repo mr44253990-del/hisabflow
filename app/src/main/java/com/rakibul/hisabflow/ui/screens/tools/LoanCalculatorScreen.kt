@@ -22,6 +22,7 @@ import com.rakibul.hisabflow.ui.components.AmountField
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.ResultRow
 import com.rakibul.hisabflow.ui.components.ScreenTopBar
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.ToolsViewModel
 import com.rakibul.hisabflow.util.Calculators
 import com.rakibul.hisabflow.util.formatMoney
@@ -39,6 +40,7 @@ fun LoanCalculatorScreen(viewModel: ToolsViewModel, onBack: () -> Unit) {
     var rate by remember { mutableStateOf("12") }
     var months by remember { mutableStateOf("12") }
 
+    WaveBackground {
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar("Loan / EMI Calculator", onBack)
         LazyColumn(
@@ -91,5 +93,6 @@ fun LoanCalculatorScreen(viewModel: ToolsViewModel, onBack: () -> Unit) {
             }
             item { Spacer(Modifier.height(80.dp)) }
         }
+    }
     }
 }

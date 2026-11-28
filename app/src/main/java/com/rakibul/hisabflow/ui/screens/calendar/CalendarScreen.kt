@@ -35,6 +35,8 @@ import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.MonthPickerRow
 import com.rakibul.hisabflow.ui.components.SectionHeader
 import com.rakibul.hisabflow.ui.components.formatDate
+import com.rakibul.hisabflow.ui.components.WaveBackground
+import com.rakibul.hisabflow.ui.components.NeonGlassCard
 import com.rakibul.hisabflow.ui.viewmodel.CalendarViewModel
 import com.rakibul.hisabflow.ui.viewmodel.DayFlags
 import com.rakibul.hisabflow.util.DateUtils
@@ -53,6 +55,7 @@ fun CalendarScreen(
     val monthMillis by viewModel.selectedMonth.collectAsState()
     val dayMillis by viewModel.selectedDay.collectAsState()
 
+    WaveBackground {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -60,7 +63,7 @@ fun CalendarScreen(
         item {
             Spacer(Modifier.height(8.dp))
             Text("Calendar", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            GlassCard(Modifier.fillMaxWidth()) {
+            NeonGlassCard(Modifier.fillMaxWidth()) {
                 MonthPickerRow(monthMillis, onMonthChange = { viewModel.setMonth(it) })
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -142,6 +145,7 @@ fun CalendarScreen(
             }
             Spacer(Modifier.height(80.dp))
         }
+    }
     }
 }
 

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rakibul.hisabflow.ui.components.AppButton
 import com.rakibul.hisabflow.ui.components.SectionHeader
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.theme.AppThemes
 import com.rakibul.hisabflow.ui.viewmodel.SetupViewModel
 import com.rakibul.hisabflow.util.Currency
@@ -60,6 +61,7 @@ fun InitialSetupScreen(viewModel: SetupViewModel, onDone: () -> Unit) {
         SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date(startDate))
     }
 
+    WaveBackground {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Top
@@ -186,5 +188,6 @@ fun InitialSetupScreen(viewModel: SetupViewModel, onDone: () -> Unit) {
             )
         })
         Spacer(Modifier.height(16.dp))
+    }
     }
 }

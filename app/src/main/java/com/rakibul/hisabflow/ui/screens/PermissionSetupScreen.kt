@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.rakibul.hisabflow.ui.components.AppButton
 import com.rakibul.hisabflow.ui.components.AppOutlineButton
 import com.rakibul.hisabflow.ui.components.GlassCard
+import com.rakibul.hisabflow.ui.components.WaveBackground
 
 /**
  * Explains the optional permissions. Nothing is requested here —
@@ -34,6 +35,7 @@ import com.rakibul.hisabflow.ui.components.GlassCard
  */
 @Composable
 fun PermissionSetupScreen(onContinue: () -> Unit) {
+    WaveBackground {
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center
@@ -55,6 +57,7 @@ fun PermissionSetupScreen(onContinue: () -> Unit) {
         AppButton("Continue", onClick = onContinue)
         Spacer(Modifier.height(12.dp))
         AppOutlineButton("Skip for now", onClick = onContinue)
+    }
     }
 }
 

@@ -123,6 +123,8 @@ private fun ChoiceRow(
 /**
  * Scope + format + destination picker. Collects choices only; the caller
  * loads the data and performs the share in [onShare].
+ * When [onCustomize] is given, a "Customize sections and filters" button
+ * opens the report-template editor instead of sharing right away.
  */
 @Composable
 fun ShareScopeDialog(
@@ -133,7 +135,8 @@ fun ShareScopeDialog(
         destination: ShareDestination,
         customStartMillis: Long,
         customEndMillis: Long
-    ) -> Unit
+    ) -> Unit,
+    onCustomize: (() -> Unit)? = null
 ) {
     var scope by remember { mutableStateOf(ShareScope.THIS_MONTH) }
     var format by remember { mutableStateOf(ShareFormat.PDF) }
@@ -174,6 +177,18 @@ fun ShareScopeDialog(
                 }
                 ChoiceRow("WhatsApp", destination == ShareDestination.WHATSAPP) {
                     destination = ShareDestination.WHATSAPP
+                }
+                if (onCustomize != null) {
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = onCustomize) {
+                        Text("Customize sections and filters")
+                    }
+                    Text(
+                        "Choose which sections appear, their order, and filters " +
+                            "for the report.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                    )
                 }
             }
         },

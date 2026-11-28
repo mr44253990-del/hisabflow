@@ -12,6 +12,7 @@ import com.rakibul.hisabflow.data.database.dao.AppSettingsDao
 import com.rakibul.hisabflow.data.database.dao.UserProfileDao
 import com.rakibul.hisabflow.data.database.entity.AppSettings
 import com.rakibul.hisabflow.data.database.entity.UserProfile
+import com.rakibul.hisabflow.util.ReportTemplate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -40,6 +41,7 @@ class SettingsRepository(
         val KEY_BUDGET_ALERTS = booleanPreferencesKey("notify_budget_alerts")
         val KEY_PAYMENT_REMINDERS = booleanPreferencesKey("notify_payment_reminders")
         val KEY_MONTH_START_DAY = intPreferencesKey("financial_month_start_day")
+        val KEY_REPORT_TEMPLATE = stringPreferencesKey("report_template")
     }
 
     val theme: Flow<String> = context.dataStore.data.map { it[KEY_THEME] ?: "Midnight Black" }
@@ -67,6 +69,10 @@ class SettingsRepository(
         context.dataStore.data.map { it[KEY_PAYMENT_REMINDERS] ?: true }
     val monthStartDay: Flow<Int> =
         context.dataStore.data.map { (it[KEY_MONTH_START_DAY] ?: 1).coerceIn(1, 28) }
+
+    /** Default share/export template (sections, order, filters). */
+    val reportTemplate: Flow<ReportTemplate> =
+        context.dataStore.data.map { ReportTemplate.decode(it[KEY_REPORT_TEMPLATE]) }
 
     val appSettings: Flow<AppSettings?> = settingsDao.getSettings()
     val profile: Flow<UserProfile?> = profileDao.getProfile()
@@ -119,6 +125,10 @@ class SettingsRepository(
 
     suspend fun setMonthStartDay(day: Int) {
         context.dataStore.edit { it[KEY_MONTH_START_DAY] = day.coerceIn(1, 28) }
+    }
+
+    suspend fun saveReportTemplate(template: ReportTemplate) {
+        context.dataStore.edit { it[KEY_REPORT_TEMPLATE] = template.encode() }
     }
 
     /** Wipes all DataStore preferences (used by Settings "Clear all data"). */

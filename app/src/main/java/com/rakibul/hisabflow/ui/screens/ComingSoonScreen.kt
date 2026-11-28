@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rakibul.hisabflow.ui.components.EmptyState
+import com.rakibul.hisabflow.ui.components.WaveBackground
 
 /**
  * Temporary placeholder for screens not built yet.
@@ -15,10 +16,12 @@ import com.rakibul.hisabflow.ui.components.EmptyState
  */
 @Composable
 fun ComingSoonScreen(title: String) {
+    WaveBackground {
     Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
         EmptyState(
             title = title,
             subtitle = "This screen is under construction and will be added in a later update."
         )
+    }
     }
 }

@@ -34,11 +34,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import com.rakibul.hisabflow.ui.components.AmountText
 import com.rakibul.hisabflow.ui.components.ConfirmDialog
 import com.rakibul.hisabflow.ui.components.EmptyState
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.SectionHeader
+import com.rakibul.hisabflow.ui.components.WaveBackground
+import com.rakibul.hisabflow.ui.components.NeonGlassCard
 import com.rakibul.hisabflow.ui.viewmodel.AccountsViewModel
 import com.rakibul.hisabflow.util.formatMoney
 
@@ -52,7 +55,9 @@ fun AccountsScreen(
     val state by viewModel.uiState.collectAsState()
     var showArchived by remember { mutableStateOf(false) }
 
+    WaveBackground {
     Scaffold(
+        containerColor = Color.Transparent,
         floatingActionButton = {
             FloatingActionButton(onClick = onAddAccount) {
                 Icon(Icons.Filled.Add, contentDescription = "Add account")
@@ -67,7 +72,7 @@ fun AccountsScreen(
                 Spacer(Modifier.height(8.dp))
                 Text("Accounts", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                GlassCard(Modifier.fillMaxWidth()) {
+                NeonGlassCard(Modifier.fillMaxWidth()) {
                     Text(
                         "Total Balance",
                         fontSize = 14.sp,
@@ -156,6 +161,7 @@ fun AccountsScreen(
             item { Spacer(Modifier.height(80.dp)) }
         }
     }
+    }
 }
 
 /** One account: live balance, totals, transaction history, archive/delete. */
@@ -173,6 +179,7 @@ fun AccountDetailScreen(
     var deleteError by remember { mutableStateOf<String?>(null) }
 
     val account = state.account
+    WaveBackground {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -194,7 +201,7 @@ fun AccountDetailScreen(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                 )
                 Spacer(Modifier.height(8.dp))
-                GlassCard(Modifier.fillMaxWidth()) {
+                NeonGlassCard(Modifier.fillMaxWidth()) {
                     Text(
                         "Current Balance",
                         fontSize = 14.sp,
@@ -265,6 +272,7 @@ fun AccountDetailScreen(
             }
         }
         item { Spacer(Modifier.height(80.dp)) }
+    }
     }
 
     if (confirmDelete && account != null) {

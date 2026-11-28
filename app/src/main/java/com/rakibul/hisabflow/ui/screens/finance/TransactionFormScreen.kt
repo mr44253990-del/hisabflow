@@ -39,10 +39,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import com.rakibul.hisabflow.data.database.entity.Transaction
 import com.rakibul.hisabflow.ui.components.AppButton
 import com.rakibul.hisabflow.ui.components.AppOutlineButton
 import com.rakibul.hisabflow.ui.components.SectionHeader
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.PAYMENT_METHODS
 import com.rakibul.hisabflow.ui.viewmodel.TransactionFormViewModel
 import com.rakibul.hisabflow.util.parseAmountToMinorUnits
@@ -126,7 +128,9 @@ fun TransactionFormScreen(
         if (uri != null) attachmentUri = uri.toString()
     }
 
+    WaveBackground {
     Scaffold(
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Column(
@@ -329,5 +333,6 @@ fun TransactionFormScreen(
             )
             Spacer(Modifier.height(24.dp))
         }
+    }
     }
 }

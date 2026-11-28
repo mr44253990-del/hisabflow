@@ -21,18 +21,19 @@ private fun scheme(
     secondary: Color,
     background: Color,
     surface: Color,
+    tertiary: Color = secondary,
     onPrimary: Color = Color.White,
     onBackground: Color = if (dark) Color(0xFFF2F2F7) else Color(0xFF14141A),
     onSurface: Color = if (dark) Color(0xFFF2F2F7) else Color(0xFF14141A)
 ) = if (dark) {
     darkColorScheme(
-        primary = primary, secondary = secondary, tertiary = secondary,
+        primary = primary, secondary = secondary, tertiary = tertiary,
         background = background, surface = surface,
         onPrimary = onPrimary, onBackground = onBackground, onSurface = onSurface
     )
 } else {
     lightColorScheme(
-        primary = primary, secondary = secondary, tertiary = secondary,
+        primary = primary, secondary = secondary, tertiary = tertiary,
         background = background, surface = surface,
         onPrimary = onPrimary, onBackground = onBackground, onSurface = onSurface
     )
@@ -86,6 +87,66 @@ val AppThemes: List<AppTheme> = listOf(
         light = scheme(false, Color(0xFF212121), Color(0xFF757575), Color(0xFFFFFFFF), Color(0xFFF5F5F5)),
         dark = scheme(true, Color(0xFFE0E0E0), Color(0xFF9E9E9E), Color(0xFF121212), Color(0xFF1E1E1E)),
         accent = Color(0xFF212121)
+    ),
+    AppTheme(
+        "Aurora",
+        light = scheme(
+            false, Color(0xFF00897B), Color(0xFF7C4DFF), Color(0xFFEFFAF6), Color.White,
+            tertiary = Color(0xFF00ACC1)
+        ),
+        dark = scheme(
+            true, Color(0xFF4DB6AC), Color(0xFFB39DDB), Color(0xFF06131A), Color(0xFF0E2230),
+            tertiary = Color(0xFF4DD0E1)
+        ),
+        accent = Color(0xFF00BFA5)
+    ),
+    AppTheme(
+        "Rose Gold",
+        light = scheme(
+            false, Color(0xFFB76E79), Color(0xFFD8A0A8), Color(0xFFFDF6F3), Color.White,
+            tertiary = Color(0xFFF2A65A)
+        ),
+        dark = scheme(
+            true, Color(0xFFE8A0A8), Color(0xFFD8A0A8), Color(0xFF1C1214), Color(0xFF2A1A1E),
+            tertiary = Color(0xFFFFC08A)
+        ),
+        accent = Color(0xFFB76E79)
+    ),
+    AppTheme(
+        "Midnight Neon",
+        light = scheme(
+            false, Color(0xFF0097A7), Color(0xFFD81B60), Color(0xFFEFFAFC), Color.White,
+            tertiary = Color(0xFF7C4DFF)
+        ),
+        dark = scheme(
+            true, Color(0xFF00E5FF), Color(0xFFFF2E9A), Color(0xFF050510), Color(0xFF0E0E22),
+            tertiary = Color(0xFF9D86FF)
+        ),
+        accent = Color(0xFF00E5FF)
+    ),
+    AppTheme(
+        "Candy Pop",
+        light = scheme(
+            false, Color(0xFFEC407A), Color(0xFFFFB300), Color(0xFFFFF5FA), Color.White,
+            tertiary = Color(0xFF7C5CFF)
+        ),
+        dark = scheme(
+            true, Color(0xFFFF7AC0), Color(0xFFFFD54F), Color(0xFF1A0A18), Color(0xFF2B1226),
+            tertiary = Color(0xFFB39DDB)
+        ),
+        accent = Color(0xFFFF5CA8)
+    ),
+    AppTheme(
+        "Lime Zest",
+        light = scheme(
+            false, Color(0xFF689F38), Color(0xFF00897B), Color(0xFFF6FBEE), Color.White,
+            tertiary = Color(0xFFF9A825)
+        ),
+        dark = scheme(
+            true, Color(0xFFAED581), Color(0xFF4DB6AC), Color(0xFF0D1408), Color(0xFF1A2412),
+            tertiary = Color(0xFFFFD600)
+        ),
+        accent = Color(0xFF8BC34A)
     )
 )
 

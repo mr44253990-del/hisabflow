@@ -92,7 +92,7 @@ class AppViewModelFactory(
             modelClass.isAssignableFrom(ExportViewModel::class.java) ->
                 ExportViewModel(
                     transactionRepository, accountRepository, categoryRepository,
-                    settingsRepository
+                    settingsRepository, budgetRepository, goalRepository, noteRepository
                 ) as T
             modelClass.isAssignableFrom(BackupViewModel::class.java) ->
                 BackupViewModel(BackupManager(appContext, database)) as T

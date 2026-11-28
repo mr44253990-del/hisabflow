@@ -69,7 +69,7 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
                 FeatureRow(Icons.Filled.AccountBalanceWallet, "Every taka accounted for")
                 FeatureRow(Icons.Filled.BarChart, "Clear monthly analytics")
                 FeatureRow(Icons.Filled.Lock, "PIN lock keeps it private")
-                FeatureRow(Icons.Filled.DarkMode, "8 beautiful themes")
+                FeatureRow(Icons.Filled.DarkMode, "13 beautiful themes")
             }
             Spacer(Modifier.height(32.dp))
             AppButton("Get Started", onClick = onGetStarted)

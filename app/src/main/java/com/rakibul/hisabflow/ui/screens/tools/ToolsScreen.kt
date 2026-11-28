@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.ScreenTopBar
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.navigation.Routes
 
 private data class ToolItem(
@@ -65,6 +66,7 @@ private val TOOLS = listOf(
 /** Hub screen: a grid of real calculator tools. */
 @Composable
 fun ToolsScreen(onBack: () -> Unit, onToolClick: (String) -> Unit) {
+    WaveBackground {
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar("Tools & Calculators", onBack)
         LazyVerticalGrid(
@@ -96,5 +98,6 @@ fun ToolsScreen(onBack: () -> Unit, onToolClick: (String) -> Unit) {
             }
             item { Spacer(Modifier.height(80.dp)) }
         }
+    }
     }
 }

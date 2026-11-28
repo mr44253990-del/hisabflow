@@ -38,6 +38,8 @@ import com.rakibul.hisabflow.ui.components.ConfirmDialog
 import com.rakibul.hisabflow.ui.components.EmptyState
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.MonthPickerRow
+import com.rakibul.hisabflow.ui.components.WaveBackground
+import com.rakibul.hisabflow.ui.components.NeonGlassCard
 import com.rakibul.hisabflow.ui.viewmodel.BudgetRow
 import com.rakibul.hisabflow.ui.viewmodel.BudgetsViewModel
 import com.rakibul.hisabflow.util.formatMoney
@@ -63,6 +65,7 @@ fun BudgetsScreen(
         )
     }
 
+    WaveBackground {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -76,7 +79,7 @@ fun BudgetsScreen(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            GlassCard(Modifier.fillMaxWidth()) {
+            NeonGlassCard(Modifier.fillMaxWidth()) {
                 MonthPickerRow(monthMillis, onMonthChange = { viewModel.setMonth(it) })
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -177,5 +180,6 @@ fun BudgetsScreen(
             }
         }
         item { Spacer(Modifier.height(80.dp)) }
+    }
     }
 }

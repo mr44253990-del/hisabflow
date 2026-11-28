@@ -36,6 +36,7 @@ import com.rakibul.hisabflow.ui.components.DateField
 import com.rakibul.hisabflow.ui.components.DropdownField
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.parseOptionalAmount
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.NotesViewModel
 
 /**
@@ -86,6 +87,7 @@ fun AddNoteScreen(
         }
     }
 
+    WaveBackground {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -183,5 +185,6 @@ fun AddNoteScreen(
             }
             Spacer(Modifier.height(80.dp))
         }
+    }
     }
 }

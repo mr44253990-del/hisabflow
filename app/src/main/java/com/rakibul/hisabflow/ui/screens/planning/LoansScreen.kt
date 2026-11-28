@@ -39,6 +39,7 @@ import com.rakibul.hisabflow.ui.components.DateField
 import com.rakibul.hisabflow.ui.components.EmptyState
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.formatDate
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.LoanRow
 import com.rakibul.hisabflow.ui.viewmodel.LoansViewModel
 import com.rakibul.hisabflow.util.formatMoney
@@ -80,6 +81,7 @@ fun LoansScreen(
         )
     }
 
+    WaveBackground {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -160,6 +162,7 @@ fun LoansScreen(
             }
         }
         item { Spacer(Modifier.height(80.dp)) }
+    }
     }
 }
 

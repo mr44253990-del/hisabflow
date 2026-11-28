@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI Assistant key exclusion (Agent D, v1.2): the EncryptedSharedPreferences
+     file holding the AI API key must never be included in Auto Backup or
+     any export. The key lives only on this device. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="hisabflow_ai_secure.xml" />
+</full-backup-content>

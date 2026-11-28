@@ -43,6 +43,8 @@ import com.rakibul.hisabflow.ui.components.AppOutlineButton
 import com.rakibul.hisabflow.ui.components.ConfirmDialog
 import com.rakibul.hisabflow.ui.components.EmptyState
 import com.rakibul.hisabflow.ui.components.GlassCard
+import com.rakibul.hisabflow.ui.components.WaveBackground
+import com.rakibul.hisabflow.ui.components.NeonGlassCard
 import com.rakibul.hisabflow.ui.viewmodel.TransactionDetailViewModel
 import com.rakibul.hisabflow.ui.viewmodel.TransactionFormViewModel
 import com.rakibul.hisabflow.util.formatMoney
@@ -84,7 +86,8 @@ fun TransactionDetailScreen(
         return
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    WaveBackground {
+    Scaffold(containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)
                 .padding(horizontal = 16.dp)
@@ -116,7 +119,7 @@ fun TransactionDetailScreen(
             } else if (tx == null) {
                 EmptyState("Transaction not found", "It may have been permanently deleted.")
             } else {
-                GlassCard(Modifier.fillMaxWidth()) {
+                NeonGlassCard(Modifier.fillMaxWidth()) {
                     Text(
                         text = when (tx.type) {
                             "INCOME" -> "+${formatMoney(tx.amountMinor, state.currencySymbol)}"
@@ -199,6 +202,7 @@ fun TransactionDetailScreen(
                 Spacer(Modifier.height(24.dp))
             }
         }
+    }
     }
 
     if (confirmDelete) {

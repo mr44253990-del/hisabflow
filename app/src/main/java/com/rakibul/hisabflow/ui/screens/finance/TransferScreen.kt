@@ -35,8 +35,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import com.rakibul.hisabflow.ui.components.AppButton
 import com.rakibul.hisabflow.ui.components.SectionHeader
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.TransferViewModel
 import com.rakibul.hisabflow.util.parseAmountToMinorUnits
 import kotlinx.coroutines.delay
@@ -64,7 +66,8 @@ fun TransferScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    WaveBackground {
+    Scaffold(containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)
                 .padding(horizontal = 16.dp)
@@ -172,5 +175,6 @@ fun TransferScreen(
             )
             Spacer(Modifier.height(24.dp))
         }
+    }
     }
 }

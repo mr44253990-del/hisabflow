@@ -36,6 +36,8 @@ import com.rakibul.hisabflow.ui.components.DropdownField
 import com.rakibul.hisabflow.ui.components.EmptyState
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.formatDate
+import com.rakibul.hisabflow.ui.components.WaveBackground
+import com.rakibul.hisabflow.ui.components.NeonGlassCard
 import com.rakibul.hisabflow.ui.viewmodel.GoalDetailViewModel
 import com.rakibul.hisabflow.util.formatMoney
 import com.rakibul.hisabflow.util.parseAmountToMinorUnits
@@ -57,6 +59,7 @@ fun GoalDetailScreen(
     val goal = state.goal
     val selectedAccount = account ?: state.accounts.firstOrNull()
 
+    WaveBackground {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -74,7 +77,7 @@ fun GoalDetailScreen(
             item { EmptyState("Goal not found", "This goal may have been deleted.") }
         } else {
             item {
-                GlassCard(Modifier.fillMaxWidth()) {
+                NeonGlassCard(Modifier.fillMaxWidth()) {
                     Text(goal.name, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     if (goal.description.isNotBlank()) Text(goal.description, fontSize = 14.sp)
                     Spacer(Modifier.height(8.dp))
@@ -159,5 +162,6 @@ fun GoalDetailScreen(
             }
         }
         item { Spacer(Modifier.height(80.dp)) }
+    }
     }
 }

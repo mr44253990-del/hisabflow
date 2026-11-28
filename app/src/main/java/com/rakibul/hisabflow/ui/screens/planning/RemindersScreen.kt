@@ -34,6 +34,7 @@ import com.rakibul.hisabflow.ui.components.ConfirmDialog
 import com.rakibul.hisabflow.ui.components.EmptyState
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.formatDateTime
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.ReminderFilter
 import com.rakibul.hisabflow.ui.viewmodel.ReminderRow
 import com.rakibul.hisabflow.ui.viewmodel.RemindersViewModel
@@ -59,6 +60,7 @@ fun RemindersScreen(
         )
     }
 
+    WaveBackground {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -130,5 +132,6 @@ fun RemindersScreen(
             }
         }
         item { Spacer(Modifier.height(80.dp)) }
+    }
     }
 }

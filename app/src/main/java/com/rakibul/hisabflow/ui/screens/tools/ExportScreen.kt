@@ -36,6 +36,7 @@ import com.rakibul.hisabflow.ui.components.ShareFormat
 import com.rakibul.hisabflow.ui.components.ShareReportButton
 import com.rakibul.hisabflow.ui.components.ShareScope
 import com.rakibul.hisabflow.ui.components.ShareScopeDialog
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.ExportRange
 import com.rakibul.hisabflow.ui.viewmodel.ExportViewModel
 import com.rakibul.hisabflow.util.DateUtils
@@ -65,6 +66,8 @@ fun ExportScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
     var account by remember { mutableStateOf<com.rakibul.hisabflow.data.database.entity.Account?>(null) }
     var type by remember { mutableStateOf<String?>(null) }
     var showShareDialog by remember { mutableStateOf(false) }
+    var showCustomize by remember { mutableStateOf(false) }
+    val template by viewModel.reportTemplate.collectAsState()
 
     // The pending file content is held until the user picks a location.
     var pending by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -90,6 +93,14 @@ fun ExportScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
         saveLauncher.launch(file.first)
     }
 
+    // Report-template editor (sections, order, filters) as an overlay —
+    // no new navigation route.
+    if (showCustomize) {
+        ShareCustomizeScreen(viewModel) { showCustomize = false }
+        return
+    }
+
+    WaveBackground {
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar("Export", onBack)
         LazyColumn(
@@ -220,6 +231,19 @@ fun ExportScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                 )
             }
+            item {
+                AppOutlineButton(
+                    text = "Customize report",
+                    onClick = { showCustomize = true }
+                )
+                Text(
+                    "Choose which sections appear in the report, their order, " +
+                        "and filters (account, category, type, date and amount range). " +
+                        "The choice is saved as the default template.",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                )
+            }
             if (message != null) {
                 item {
                     GlassCard(Modifier.fillMaxWidth()) {
@@ -230,10 +254,15 @@ fun ExportScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
             item { Spacer(Modifier.height(80.dp)) }
         }
     }
+    }
 
     if (showShareDialog) {
         ShareScopeDialog(
             onDismiss = { showShareDialog = false },
+            onCustomize = {
+                showShareDialog = false
+                showCustomize = true
+            },
             onShare = { shareScope, format, destination, dialogStart, dialogEnd ->
                 showShareDialog = false
                 scope.launch {
@@ -244,20 +273,15 @@ fun ExportScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
                             ShareScope.CUSTOM -> ExportRange.CUSTOM
                         }
                         val data = viewModel.loadShareReportData(
-                            shareRange, dialogStart, dialogEnd
+                            shareRange, dialogStart, dialogEnd, template
                         )
                         val symbol = state.currencySymbol
                         val ok = when (format) {
                             ShareFormat.PDF -> {
-                                val file = PdfReportGenerator.generateMonthlyReportPdf(
+                                val file = PdfReportGenerator.generateCustomReportPdf(
                                     context = context,
-                                    title = data.title,
-                                    periodLabel = data.periodLabel,
-                                    incomeMinor = data.incomeMinor,
-                                    expenseMinor = data.expenseMinor,
-                                    savingsMinor = data.savingsMinor,
-                                    categoryBreakdown = data.categoryBreakdown,
-                                    topTransactions = data.topTransactions,
+                                    report = data,
+                                    template = template,
                                     currencySymbol = symbol
                                 )
                                 when (destination) {
@@ -270,14 +294,9 @@ fun ExportScreen(viewModel: ExportViewModel, onBack: () -> Unit) {
                                 }
                             }
                             ShareFormat.TEXT -> {
-                                val text = TextReportFormatter.formatReport(
-                                    title = data.title,
-                                    periodLabel = data.periodLabel,
-                                    incomeMinor = data.incomeMinor,
-                                    expenseMinor = data.expenseMinor,
-                                    savingsMinor = data.savingsMinor,
-                                    categoryBreakdown = data.categoryBreakdown,
-                                    topTransactions = data.topTransactions,
+                                val text = TextReportFormatter.formatCustomReport(
+                                    report = data,
+                                    template = template,
                                     currencySymbol = symbol
                                 )
                                 when (destination) {

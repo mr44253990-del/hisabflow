@@ -31,6 +31,7 @@ import com.rakibul.hisabflow.ui.components.AppButton
 import com.rakibul.hisabflow.ui.components.DropdownField
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.MonthPickerRow
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.BudgetsViewModel
 import com.rakibul.hisabflow.util.DateUtils
 import com.rakibul.hisabflow.util.parseAmountToMinorUnits
@@ -79,6 +80,7 @@ fun AddBudgetScreen(
 
     val selectedCategory = state.expenseCategories.firstOrNull { it.id == categoryId }
 
+    WaveBackground {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -136,5 +138,6 @@ fun AddBudgetScreen(
             }
             Spacer(Modifier.height(80.dp))
         }
+    }
     }
 }

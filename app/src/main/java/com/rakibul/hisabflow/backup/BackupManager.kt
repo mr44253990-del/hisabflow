@@ -3,6 +3,7 @@ package com.rakibul.hisabflow.backup
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -26,6 +27,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+
+/** Human-readable file size, e.g. 12.4 KB. Sizes are bytes (Long), never Double money. */
+fun formatFileSize(bytes: Long): String {
+    if (bytes < 1024) return "$bytes B"
+    val kb = bytes / 1024.0
+    if (kb < 1024) return "%.1f KB".format(kb)
+    val mb = kb / 1024.0
+    return "%.1f MB".format(mb)
+}
 
 private val Context.backupHistoryDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "hisabflow_backup_history"
@@ -75,13 +85,63 @@ class BackupManager(
     companion object {
         const val CURRENT_VERSION = 1
         private val KEY_HISTORY = stringPreferencesKey("backup_history_json")
+        private val KEY_AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_local_backup_enabled")
+        private val KEY_LAST_AUTO_BACKUP_DAY = stringPreferencesKey("last_auto_backup_day")
         private const val MAX_HISTORY = 20
+        const val AUTO_BACKUP_DIR = "auto-backup"
     }
 
     val history: Flow<List<BackupHistoryEntry>> =
         context.backupHistoryDataStore.data.map { prefs ->
             parseHistory(prefs[KEY_HISTORY])
         }
+
+    /** Daily auto local backup toggle (persisted in DataStore). */
+    val autoBackupEnabled: Flow<Boolean> =
+        context.backupHistoryDataStore.data.map { it[KEY_AUTO_BACKUP_ENABLED] ?: false }
+
+    suspend fun setAutoBackupEnabled(enabled: Boolean) {
+        context.backupHistoryDataStore.edit { it[KEY_AUTO_BACKUP_ENABLED] = enabled }
+    }
+
+    /**
+     * Writes a full JSON backup to app-private storage
+     * (filesDir/auto-backup/hisabflow-auto-backup-yyyyMMdd.json) if auto
+     * backup is on and no auto backup was written today yet. Returns true
+     * when a backup was written. Safe to call on every app start; never
+     * throws. Keeps the last 7 daily auto backups and deletes older ones.
+     */
+    suspend fun runAutoBackupIfDue(): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val enabled = context.backupHistoryDataStore.data
+                .map { it[KEY_AUTO_BACKUP_ENABLED] ?: false }.first()
+            if (!enabled) return@runCatching false
+            val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
+                .format(java.util.Date())
+            val lastDay = context.backupHistoryDataStore.data
+                .map { it[KEY_LAST_AUTO_BACKUP_DAY] }.first()
+            if (lastDay == today) return@runCatching false
+
+            val json = buildBackupJson()
+            val dir = java.io.File(context.filesDir, AUTO_BACKUP_DIR).apply { mkdirs() }
+            val file = java.io.File(dir, "hisabflow-auto-backup-$today.json")
+            file.writeText(json, Charsets.UTF_8)
+            context.backupHistoryDataStore.edit { it[KEY_LAST_AUTO_BACKUP_DAY] = today }
+            recordHistory(
+                BackupHistoryEntry(
+                    "AUTO BACKUP", System.currentTimeMillis(),
+                    "${file.name} — ${formatFileSize(file.length())}"
+                )
+            )
+            // Keep only the newest 7 daily auto backups.
+            dir.listFiles()
+                ?.filter { it.name.startsWith("hisabflow-auto-backup-") }
+                ?.sortedByDescending { it.name }
+                ?.drop(7)
+                ?.forEach { it.delete() }
+            true
+        }.getOrDefault(false)
+    }
 
     suspend fun recordHistory(entry: BackupHistoryEntry) {
         val current = history.first().toMutableList()

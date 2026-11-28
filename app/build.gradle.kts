@@ -12,8 +12,8 @@ android {
         applicationId = "com.rakibul.hisabflow"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
         resourceConfigurations += listOf("en")
     }
 
@@ -82,6 +82,11 @@ dependencies {
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+
+    // EncryptedSharedPreferences for the AI Assistant API key (Agent D, v1.2).
+    // The key lives ONLY in this encrypted store: never logged, never in
+    // backups/exports, never committed.
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
     // Unit tests
     testImplementation("junit:junit:4.13.2")

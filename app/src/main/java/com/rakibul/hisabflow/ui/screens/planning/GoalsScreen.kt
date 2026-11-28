@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.sp
 import com.rakibul.hisabflow.ui.components.ConfirmDialog
 import com.rakibul.hisabflow.ui.components.EmptyState
 import com.rakibul.hisabflow.ui.components.GlassCard
+import com.rakibul.hisabflow.ui.components.WaveBackground
+import com.rakibul.hisabflow.ui.components.NeonGlassCard
 import com.rakibul.hisabflow.ui.viewmodel.GoalRow
 import com.rakibul.hisabflow.ui.viewmodel.GoalsViewModel
 import com.rakibul.hisabflow.util.formatMoney
@@ -55,6 +57,7 @@ fun GoalsScreen(
         )
     }
 
+    WaveBackground {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -68,7 +71,7 @@ fun GoalsScreen(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            GlassCard(Modifier.fillMaxWidth()) {
+            NeonGlassCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Total saved", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                     Text(formatMoney(state.totalSaved, state.currencySymbol), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
@@ -117,5 +120,6 @@ fun GoalsScreen(
             }
         }
         item { Spacer(Modifier.height(80.dp)) }
+    }
     }
 }

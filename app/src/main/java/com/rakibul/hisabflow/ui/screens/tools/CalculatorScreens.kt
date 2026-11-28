@@ -41,6 +41,7 @@ import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.ResultRow
 import com.rakibul.hisabflow.ui.components.ScreenTopBar
 import com.rakibul.hisabflow.ui.components.SectionHeader
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.ToolsViewModel
 import com.rakibul.hisabflow.util.Calculators
 import com.rakibul.hisabflow.util.Currency
@@ -49,6 +50,7 @@ import com.rakibul.hisabflow.util.parseAmountToMinorUnits
 
 @Composable
 private fun ToolScaffold(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+    WaveBackground {
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar(title, onBack)
         LazyColumn(
@@ -58,6 +60,7 @@ private fun ToolScaffold(title: String, onBack: () -> Unit, content: @Composable
             item { content() }
             item { Spacer(Modifier.height(80.dp)) }
         }
+    }
     }
 }
 

@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rakibul.hisabflow.backup.RestoreMode
+import com.rakibul.hisabflow.backup.formatFileSize
 import com.rakibul.hisabflow.ui.components.AppButton
 import com.rakibul.hisabflow.ui.components.AppOutlineButton
 import com.rakibul.hisabflow.ui.components.ConfirmDialog
@@ -35,6 +36,7 @@ import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.ScreenTopBar
 import com.rakibul.hisabflow.ui.components.SectionHeader
 import com.rakibul.hisabflow.ui.components.formatDateTime
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.BackupViewModel
 import kotlinx.coroutines.launch
 
@@ -63,7 +65,10 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
                         out.write(file.second.toByteArray(Charsets.UTF_8))
                     } ?: error("Could not open the chosen file.")
                 }.onSuccess {
-                    viewModel.onBackupSaved(file.first, "JSON backup")
+                    val size = formatFileSize(
+                        file.second.toByteArray(Charsets.UTF_8).size.toLong()
+                    )
+                    viewModel.onBackupSaved(file.first, "JSON backup — $size")
                 }.onFailure {
                     viewModel.showMessage("Failed to save backup: ${it.message}")
                 }
@@ -87,6 +92,7 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
         }
     }
 
+    WaveBackground {
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar("Backup & Restore", onBack)
         LazyColumn(
@@ -180,6 +186,7 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
             }
             item { Spacer(Modifier.height(80.dp)) }
         }
+    }
     }
 
     val mode = confirmMode

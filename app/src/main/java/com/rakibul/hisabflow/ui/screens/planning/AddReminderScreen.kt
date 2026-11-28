@@ -35,6 +35,7 @@ import com.rakibul.hisabflow.ui.components.AppButton
 import com.rakibul.hisabflow.ui.components.DateField
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.parseOptionalAmount
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.RemindersViewModel
 
 private val REPEATS = listOf("NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY")
@@ -74,6 +75,7 @@ fun AddReminderScreen(
         }
     }
 
+    WaveBackground {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -148,5 +150,6 @@ fun AddReminderScreen(
             }
             Spacer(Modifier.height(80.dp))
         }
+    }
     }
 }

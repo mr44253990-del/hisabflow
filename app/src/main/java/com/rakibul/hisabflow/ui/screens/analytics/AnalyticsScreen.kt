@@ -40,6 +40,8 @@ import com.rakibul.hisabflow.ui.components.TrendLineChart
 import com.rakibul.hisabflow.ui.components.WeekdayHeatmap
 import com.rakibul.hisabflow.ui.components.WeeklyBarChart
 import com.rakibul.hisabflow.ui.components.formatDate
+import com.rakibul.hisabflow.ui.components.WaveBackground
+import com.rakibul.hisabflow.ui.components.NeonGlassCard
 import com.rakibul.hisabflow.ui.viewmodel.AnalyticsViewModel
 import com.rakibul.hisabflow.util.formatMoney
 import java.util.Calendar
@@ -66,6 +68,7 @@ fun AnalyticsScreen(
     var selectedWeekday by remember { mutableStateOf<Int?>(null) }
     var categoryType by remember { mutableStateOf("EXPENSE") }
 
+    WaveBackground {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -93,7 +96,7 @@ fun AnalyticsScreen(
         when (tab) {
             AnalyticsTab.MONTH -> {
                 item {
-                    GlassCard(Modifier.fillMaxWidth()) {
+                    NeonGlassCard(Modifier.fillMaxWidth()) {
                         MonthPickerRow(monthMillis, onMonthChange = { viewModel.setMonth(it) })
                         Spacer(Modifier.height(8.dp))
                         StatRow("Total income", state.income, state.currencySymbol, MaterialTheme.colorScheme.primary)
@@ -406,6 +409,7 @@ fun AnalyticsScreen(
             }
         }
         item { Spacer(Modifier.height(80.dp)) }
+    }
     }
 }
 

@@ -35,6 +35,7 @@ import com.rakibul.hisabflow.ui.components.EmptyState
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.ScreenTopBar
 import com.rakibul.hisabflow.ui.components.SectionHeader
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.SearchViewModel
 import com.rakibul.hisabflow.util.formatMoney
 
@@ -56,6 +57,7 @@ fun SearchScreen(
     val recent by viewModel.recentSearches.collectAsState()
     val symbol by viewModel.currencySymbol.collectAsState()
 
+    WaveBackground {
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar("Search", onBack)
         LazyColumn(
@@ -213,5 +215,6 @@ fun SearchScreen(
             }
             item { Spacer(Modifier.height(80.dp)) }
         }
+    }
     }
 }

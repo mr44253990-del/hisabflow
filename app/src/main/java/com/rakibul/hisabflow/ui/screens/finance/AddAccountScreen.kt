@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rakibul.hisabflow.ui.components.AppButton
 import com.rakibul.hisabflow.ui.components.SectionHeader
+import com.rakibul.hisabflow.ui.components.WaveBackground
 import com.rakibul.hisabflow.ui.viewmodel.ACCOUNT_TYPES
 import com.rakibul.hisabflow.ui.viewmodel.AccountsViewModel
 import com.rakibul.hisabflow.util.parseAmountToMinorUnits
@@ -49,6 +50,7 @@ fun AddAccountScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
 
+    WaveBackground {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
     ) {
@@ -126,5 +128,6 @@ fun AddAccountScreen(
             }
         )
         Spacer(Modifier.height(24.dp))
+    }
     }
 }
