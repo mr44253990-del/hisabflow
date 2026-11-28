@@ -30,7 +30,6 @@ import com.rakibul.hisabflow.ui.components.AppButton
 import com.rakibul.hisabflow.ui.components.AppOutlineButton
 import com.rakibul.hisabflow.ui.components.DropdownField
 import com.rakibul.hisabflow.ui.components.GlassCard
-import com.rakibul.hisabflow.ui.components.ScreenTopBar
 import com.rakibul.hisabflow.ui.components.SectionHeader
 import com.rakibul.hisabflow.ui.components.ToggleRow
 import com.rakibul.hisabflow.ui.components.WaveBackground
@@ -84,7 +83,6 @@ fun SecurityScreen(viewModel: SecurityViewModel, onBack: () -> Unit) {
 
     WaveBackground {
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar("Security", onBack)
         LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

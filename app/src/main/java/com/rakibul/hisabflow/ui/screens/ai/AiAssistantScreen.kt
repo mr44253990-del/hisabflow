@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.sp
 import com.rakibul.hisabflow.data.database.entity.AiChatMessage
 import com.rakibul.hisabflow.ui.components.DropdownField
 import com.rakibul.hisabflow.ui.components.GlassCard
-import com.rakibul.hisabflow.ui.components.ScreenTopBar
 import com.rakibul.hisabflow.ui.components.SectionHeader
 import com.rakibul.hisabflow.ui.viewmodel.AiAssistantViewModel
 import com.rakibul.hisabflow.ui.viewmodel.EditableEntry
@@ -75,7 +74,6 @@ fun AiAssistantScreen(
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        ScreenTopBar("AI Assistant", onBack)
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,

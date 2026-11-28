@@ -31,9 +31,11 @@ import com.rakibul.hisabflow.ui.components.WalletArt
 import com.rakibul.hisabflow.ui.components.WaveBackground
 import kotlinx.coroutines.delay
 
-/** Animated logo splash. Decides the next destination after a short beat. */
+/** Animated logo splash. Waits for the real persisted setup state
+ * (null = DataStore/Room still loading) and only then decides the next
+ * destination, after a short beat. Never navigates on a stale default. */
 @Composable
-fun SplashScreen(onFinished: (setupComplete: Boolean) -> Unit, setupComplete: Boolean) {
+fun SplashScreen(onFinished: (setupComplete: Boolean) -> Unit, setupComplete: Boolean?) {
     val scale = remember { Animatable(0.6f) }
     val alpha = remember { Animatable(0f) }
     // Gentle glow pulse on the logo once it has revealed.
@@ -44,11 +46,15 @@ fun SplashScreen(onFinished: (setupComplete: Boolean) -> Unit, setupComplete: Bo
         animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
         label = "glow"
     )
-    LaunchedEffect(Unit) {
+    LaunchedEffect(setupComplete) {
+        // Wait for the real persisted value: while setupComplete is null
+        // DataStore/Room have not loaded yet, and a stale default must
+        // never send a returning user back to Welcome.
+        val done = setupComplete ?: return@LaunchedEffect
         scale.animateTo(1f, tween(700))
         alpha.animateTo(1f, tween(500))
         delay(900)
-        onFinished(setupComplete)
+        onFinished(done)
     }
     WaveBackground(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

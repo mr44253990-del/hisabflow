@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rakibul.hisabflow.ui.components.GlassCard
 import com.rakibul.hisabflow.ui.components.NeonGlassCard
-import com.rakibul.hisabflow.ui.components.ScreenTopBar
 import com.rakibul.hisabflow.ui.components.SectionHeader
 import com.rakibul.hisabflow.ui.components.WalletArt
 import com.rakibul.hisabflow.ui.components.WaveBackground
@@ -51,7 +50,6 @@ fun AboutScreen(onBack: () -> Unit) {
     // matching the rest of the redesigned app.
     WaveBackground {
         Column(Modifier.fillMaxSize()) {
-            ScreenTopBar("About", onBack)
             LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)

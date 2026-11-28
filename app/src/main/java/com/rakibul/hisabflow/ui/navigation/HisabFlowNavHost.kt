@@ -19,10 +19,13 @@ import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Note
 import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,6 +53,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.rakibul.hisabflow.ui.components.GlobalMenuDrawer
+import com.rakibul.hisabflow.ui.components.HisabFlowTopBar
 import com.rakibul.hisabflow.ui.components.ShareDestination
 import com.rakibul.hisabflow.ui.components.ShareFormat
 import com.rakibul.hisabflow.ui.components.ShareScope
@@ -67,9 +72,11 @@ import com.rakibul.hisabflow.ui.viewmodel.AiAssistantViewModel
 import com.rakibul.hisabflow.ui.viewmodel.AiAssistantViewModelFactory
 import com.rakibul.hisabflow.ui.viewmodel.AiSettingsViewModel
 import com.rakibul.hisabflow.ui.viewmodel.AiSettingsViewModelFactory
+import com.rakibul.hisabflow.util.Currency
 import com.rakibul.hisabflow.util.PdfReportGenerator
 import com.rakibul.hisabflow.util.ShareHelper
 import com.rakibul.hisabflow.util.TextReportFormatter
+import com.rakibul.hisabflow.util.formatMoney
 import kotlinx.coroutines.launch
 import com.rakibul.hisabflow.ui.screens.ComingSoonScreen
 import com.rakibul.hisabflow.ui.screens.HomeScreen
@@ -134,6 +141,7 @@ import com.rakibul.hisabflow.ui.viewmodel.HomeViewModel
 import com.rakibul.hisabflow.ui.viewmodel.LoansViewModel
 import com.rakibul.hisabflow.ui.viewmodel.MainViewModel
 import com.rakibul.hisabflow.ui.viewmodel.NotesViewModel
+import com.rakibul.hisabflow.ui.viewmodel.resolveStartDestination
 import com.rakibul.hisabflow.ui.viewmodel.RemindersViewModel
 import com.rakibul.hisabflow.ui.viewmodel.SearchViewModel
 import com.rakibul.hisabflow.ui.viewmodel.SecurityViewModel
@@ -149,6 +157,23 @@ private val BOTTOM_NAV_ROUTES = setOf(
     Routes.HOME, Routes.TRANSACTIONS, Routes.ANALYTICS, Routes.NOTES
 )
 
+/** Routes with no global top bar: onboarding + lock. */
+private val NO_TOP_BAR_ROUTES = setOf(
+    Routes.SPLASH, Routes.WELCOME, Routes.PERMISSION_SETUP, Routes.INITIAL_SETUP, Routes.LOCK
+)
+
+/**
+ * Routes whose screens have no back button of their own once their
+ * ScreenTopBar is removed (done here): the global bar provides Back.
+ * Every other child screen keeps its own in-content back row, and the
+ * Settings + Tools screens (owned by another agent) still render their
+ * own ScreenTopBar for now, so the global bar shows above them until
+ * that local bar is removed.
+ */
+private val GLOBAL_BACK_ROUTES = setOf(
+    Routes.SEARCH, Routes.ABOUT, Routes.SECURITY, Routes.AI_ASSISTANT, Routes.AI_SETTINGS
+)
+
 @Composable
 fun HisabFlowNavHost(
     factory: AppViewModelFactory,
@@ -158,10 +183,15 @@ fun HisabFlowNavHost(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = currentRoute in BOTTOM_NAV_ROUTES
-    val setupComplete by mainViewModel.setupComplete.collectAsState()
+    // Tri-state setup state (null = still loading from DataStore/Room):
+    // never navigate on a stale default.
+    val setupState by mainViewModel.setupComplete.collectAsState()
     val userName by mainViewModel.profile.collectAsState()
     val displayName = userName?.name?.takeIf { it.isNotBlank() } ?: "Friend"
     val hideBalance by mainViewModel.hideBalance.collectAsState()
+    val totalBalance by mainViewModel.totalBalance.collectAsState()
+    val currencyCode by mainViewModel.currencyCode.collectAsState()
+    val currencySymbol = Currency.fromCode(currencyCode).symbol
     // Centre Add button opens the glass chooser sheet (income / expense /
     // transfer / note / quick entry) instead of jumping straight to expense.
     var showAddChooser by remember { mutableStateOf(false) }
@@ -177,13 +207,55 @@ fun HisabFlowNavHost(
     var showShareCustomize by remember { mutableStateOf(false) }
     val exportViewModel: ExportViewModel = viewModel(factory = factory)
     val exportState by exportViewModel.uiState.collectAsState()
-    // PIN gate (feature/tools-settings): checked once setup is complete.
+    // PIN gate (feature/tools-settings): checked once setup is known done.
     var pinLocked by remember { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(setupComplete) {
-        pinLocked = if (setupComplete) mainViewModel.isPinLockEnabled() else false
+    LaunchedEffect(setupState) {
+        pinLocked = if (setupState == true) mainViewModel.isPinLockEnabled() else false
+    }
+    // Splash result -> start destination. Waits for the PIN check when
+    // setup is done, so a locked app never flashes Home first.
+    var splashDone by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(splashDone, pinLocked) {
+        val done = splashDone ?: return@LaunchedEffect
+        if (done && pinLocked == null) return@LaunchedEffect
+        navController.navigate(resolveStartDestination(done, pinLocked = pinLocked == true)) {
+            popUpTo(Routes.SPLASH) { inclusive = true }
+        }
     }
 
+    // Global menu drawer + top bar (one top bar for the whole app).
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val drawerScope = rememberCoroutineScope()
+    val showGlobalTopBar = currentRoute !in NO_TOP_BAR_ROUTES
+    val showGlobalBack = currentRoute in GLOBAL_BACK_ROUTES
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            GlobalMenuDrawer(
+                userName = displayName,
+                totalBalanceText = if (hideBalance) "••••••"
+                    else formatMoney(totalBalance, currencySymbol),
+                currentRoute = currentRoute,
+                onNavigate = { route ->
+                    drawerScope.launch { drawerState.close() }
+                    if (route != currentRoute) {
+                        navController.navigate(route) { launchSingleTop = true }
+                    }
+                }
+            )
+        }
+    ) {
     Scaffold(
+        topBar = {
+            if (showGlobalTopBar) {
+                HisabFlowTopBar(
+                    showBack = showGlobalBack,
+                    onBack = { navController.popBackStack() },
+                    onMenuClick = { drawerScope.launch { drawerState.open() } }
+                )
+            }
+        },
         bottomBar = {
             if (showBottomBar) {
                 GlassBottomNav(
@@ -289,19 +361,8 @@ fun HisabFlowNavHost(
         ) {
             composable(Routes.SPLASH) {
                 SplashScreen(
-                    setupComplete = setupComplete,
-                    onFinished = { done ->
-                        // PIN gate: when a PIN is set, go to the lock screen
-                        // instead of straight to home.
-                        val dest = when {
-                            !done -> Routes.WELCOME
-                            pinLocked == true -> Routes.LOCK
-                            else -> Routes.HOME
-                        }
-                        navController.navigate(dest) {
-                            popUpTo(Routes.SPLASH) { inclusive = true }
-                        }
-                    }
+                    setupComplete = setupState,
+                    onFinished = { done -> splashDone = done }
                 )
             }
             composable(Routes.WELCOME) {
@@ -739,6 +800,7 @@ fun HisabFlowNavHost(
                 )
             }
         }
+    }
     }
 }
 

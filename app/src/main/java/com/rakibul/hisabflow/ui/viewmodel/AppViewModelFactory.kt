@@ -36,7 +36,7 @@ class AppViewModelFactory(
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return when {
             modelClass.isAssignableFrom(MainViewModel::class.java) ->
-                MainViewModel(settingsRepository) as T
+                MainViewModel(settingsRepository, accountRepository) as T
             modelClass.isAssignableFrom(HomeViewModel::class.java) ->
                 HomeViewModel(
                     transactionRepository, accountRepository, settingsRepository,

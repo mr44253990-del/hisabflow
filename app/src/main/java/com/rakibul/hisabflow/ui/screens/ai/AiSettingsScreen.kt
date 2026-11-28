@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.sp
 import com.rakibul.hisabflow.data.ai.AiProvider
 import com.rakibul.hisabflow.ui.components.DropdownField
 import com.rakibul.hisabflow.ui.components.GlassCard
-import com.rakibul.hisabflow.ui.components.ScreenTopBar
 import com.rakibul.hisabflow.ui.components.SectionHeader
 import com.rakibul.hisabflow.ui.viewmodel.AiSettingsViewModel
 import java.text.SimpleDateFormat
@@ -67,7 +66,6 @@ fun AiSettingsScreen(
     val dateFormat = remember { SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()) }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar("AI Assistant Settings", onBack)
         LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
