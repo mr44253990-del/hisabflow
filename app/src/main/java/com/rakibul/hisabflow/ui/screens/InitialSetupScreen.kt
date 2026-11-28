@@ -184,7 +184,7 @@ fun InitialSetupScreen(viewModel: SetupViewModel, onDone: () -> Unit) {
                 theme = theme,
                 onDone = onDone
             )
-        }
+        })
         Spacer(Modifier.height(16.dp))
     }
 }
