@@ -64,5 +64,10 @@
 ## Build status
 
 - **Merge commit:** `7613b47` (merges `feature/analytics-notes` 25be82b and `feature/tools-settings` f9d3fe8 into `main`, plus core-finance wiring and the transfer fix).
-- **CI run:** (filled in after the push — see commit history / Actions tab).
-- **APKs:** `hisabflow-debug-apk` and `hisabflow-release-apk` artifacts from the green CI run; local copies under `~/workspace/exports/hisabflow/` with sizes recorded in the delivery message.
+- **CI fixes after the merge:** `5eda234` (AppButton onClick ordering, missing imports, array-form `combine`), `105f7b7` (hoist `MaterialTheme` read out of Canvas DrawScope). Two earlier runs failed on compile errors (65 errors, then 1); both were fixed from the real log, never by skipping.
+- **CI run (GREEN):** https://github.com/mr44253990-del/hisabflow/actions/runs/46138487464 — head `105f7b7`, `testDebugUnitTest` + `assembleDebug` + `assembleRelease` all passed.
+- **APKs (from that green run, verified locally):**
+  - Debug: `~/workspace/exports/hisabflow/debug/app-debug.apk` — 17,918,468 bytes (~17.1 MB), SHA-256 `bcd3fe6b12ad4bb99cab797db400a547508a07a26a02c0b61760d4a189ba46cb`
+  - Release: `~/workspace/exports/hisabflow/release/app-release.apk` — 11,654,899 bytes (~11.1 MB), SHA-256 `5a1a713f26d04482d3b1c817f57dc2b89a40f3c03e135d3aa2808ba26f4ab682`
+  - Both verified: valid ZIP, `AndroidManifest.xml` present with package `com.rakibul.hisabflow` and `MainActivity`, `classes.dex` present (debug 13 dex files, release 3 minified), `resources.arsc` present, APK Signature Scheme v2/v3 signing block present. Note: no v1 JAR-signature files (`CERT.RSA` etc.) — installable on Android 7+, which covers the minSdk 26 target.
+- **Local copies:** `~/workspace/exports/hisabflow/debug/app-debug.apk` and `~/workspace/exports/hisabflow/release/app-release.apk`.
