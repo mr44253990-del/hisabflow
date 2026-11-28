@@ -186,8 +186,8 @@ class CloudAiClient {
         return try {
             val root = MiniJson.parse(resp) as? MiniJson.Value.Obj
                 ?: return CloudResult.Failure("Unexpected provider response.")
-            val text = root.arr("choices")
-                ?.items?.firstOrNull() as? MiniJson.Value.Obj
+            val text = (root.arr("choices")
+                ?.items?.firstOrNull() as? MiniJson.Value.Obj)
                 ?.obj("message")?.str("content")
             if (text.isNullOrBlank()) CloudResult.Failure("The model returned an empty reply.")
             else CloudResult.Success(text)
@@ -225,10 +225,10 @@ class CloudAiClient {
         return try {
             val root = MiniJson.parse(resp) as? MiniJson.Value.Obj
                 ?: return CloudResult.Failure("Unexpected Gemini response.")
-            val text = root.arr("candidates")
-                ?.items?.firstOrNull() as? MiniJson.Value.Obj
+            val text = ((root.arr("candidates")
+                ?.items?.firstOrNull() as? MiniJson.Value.Obj)
                 ?.obj("content")?.arr("parts")
-                ?.items?.firstOrNull() as? MiniJson.Value.Obj
+                ?.items?.firstOrNull() as? MiniJson.Value.Obj)
                 ?.str("text")
             if (text.isNullOrBlank()) CloudResult.Failure("Gemini returned an empty reply.")
             else CloudResult.Success(text)
