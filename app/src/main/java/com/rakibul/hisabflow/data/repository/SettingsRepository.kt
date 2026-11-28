@@ -42,6 +42,9 @@ class SettingsRepository(
         val KEY_PAYMENT_REMINDERS = booleanPreferencesKey("notify_payment_reminders")
         val KEY_MONTH_START_DAY = intPreferencesKey("financial_month_start_day")
         val KEY_REPORT_TEMPLATE = stringPreferencesKey("report_template")
+        // v1.3 additions (appended — existing keys above are untouched).
+        val KEY_DEFAULT_INCOME_CATEGORY = stringPreferencesKey("default_income_category_id")
+        val KEY_DEFAULT_EXPENSE_CATEGORY = stringPreferencesKey("default_expense_category_id")
     }
 
     val theme: Flow<String> = context.dataStore.data.map { it[KEY_THEME] ?: "Midnight Black" }
@@ -140,4 +143,28 @@ class SettingsRepository(
     suspend fun saveSettings(settings: AppSettings) = settingsDao.insert(settings)
     suspend fun getProfileOnce(): UserProfile? = profileDao.getProfileOnce()
     suspend fun getSettingsOnce(): AppSettings? = settingsDao.getSettingsOnce()
+
+    // v1.3 additions (appended — existing logic above is untouched).
+
+    /** Default category pre-filled on the Add Income form (null = none). */
+    val defaultIncomeCategoryId: Flow<Long?> =
+        context.dataStore.data.map { it[KEY_DEFAULT_INCOME_CATEGORY]?.toLongOrNull() }
+
+    /** Default category pre-filled on the Add Expense form (null = none). */
+    val defaultExpenseCategoryId: Flow<Long?> =
+        context.dataStore.data.map { it[KEY_DEFAULT_EXPENSE_CATEGORY]?.toLongOrNull() }
+
+    suspend fun setDefaultIncomeCategory(id: Long?) {
+        context.dataStore.edit {
+            if (id == null) it.remove(KEY_DEFAULT_INCOME_CATEGORY)
+            else it[KEY_DEFAULT_INCOME_CATEGORY] = id.toString()
+        }
+    }
+
+    suspend fun setDefaultExpenseCategory(id: Long?) {
+        context.dataStore.edit {
+            if (id == null) it.remove(KEY_DEFAULT_EXPENSE_CATEGORY)
+            else it[KEY_DEFAULT_EXPENSE_CATEGORY] = id.toString()
+        }
+    }
 }

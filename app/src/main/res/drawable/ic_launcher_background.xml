@@ -1,43 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- HisabFlow launcher icon — background (adaptive icon, 108dp viewport).
-     Dark rounded background with soft neon blobs (purple, blue, pink)
-     echoing the wallet gradient, so the foreground wallet glows on it. -->
+     v1.3: deep dark teal-charcoal with a soft mint glow top-left and a
+     warm gold glow bottom-right, echoing the smiling gold coin in the
+     foreground. Replaces the v1.2 neon purple/blue/pink blobs. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
 
-    <path android:fillColor="#FF0B0B12" android:pathData="M0,0h108v108H0z" />
+    <path android:fillColor="#FF0D1F22" android:pathData="M0,0h108v108H0z" />
 
-    <!-- Purple blob, top-left. -->
-    <path android:pathData="M28,26 m-40,0 a40,40 0 1,1 80,0 a40,40 0 1,1 -80,0">
+    <!-- Mint glow, top-left. -->
+    <path android:pathData="M26,24 m-42,0 a42,42 0 1,1 84,0 a42,42 0 1,1 -84,0">
         <gradient
             android:type="radial"
-            android:centerX="28"
-            android:centerY="26"
-            android:gradientRadius="40"
-            android:startColor="#557B2FFF"
-            android:endColor="#007B2FFF" />
+            android:centerX="26"
+            android:centerY="24"
+            android:gradientRadius="42"
+            android:startColor="#4D2FA08C"
+            android:endColor="#002FA08C" />
     </path>
 
-    <!-- Blue blob, bottom-right. -->
-    <path android:pathData="M82,84 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0">
+    <!-- Gold glow, bottom-right. -->
+    <path android:pathData="M84,86 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0">
         <gradient
             android:type="radial"
-            android:centerX="82"
-            android:centerY="84"
+            android:centerX="84"
+            android:centerY="86"
             android:gradientRadius="44"
-            android:startColor="#4D1E5BFF"
-            android:endColor="#001E5BFF" />
+            android:startColor="#45F5B81D"
+            android:endColor="#00F5B81D" />
     </path>
 
-    <!-- Pink blob, top-right. -->
-    <path android:pathData="M86,22 m-26,0 a26,26 0 1,1 52,0 a26,26 0 1,1 -52,0">
+    <!-- Faint mint glow, bottom-left, for balance. -->
+    <path android:pathData="M18,92 m-26,0 a26,26 0 1,1 52,0 a26,26 0 1,1 -52,0">
         <gradient
             android:type="radial"
-            android:centerX="86"
-            android:centerY="22"
+            android:centerX="18"
+            android:centerY="92"
             android:gradientRadius="26"
-            android:startColor="#3DFF2E9A"
-            android:endColor="#00FF2E9A" />
+            android:startColor="#2E38E0B0"
+            android:endColor="#0038E0B0" />
     </path>
 </vector>

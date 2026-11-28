@@ -502,3 +502,139 @@ fun QuickAmountScreen(viewModel: ToolsViewModel, onBack: () -> Unit) {
         ) { Text("Clear all") }
     }
 }
+
+@Composable
+fun ZakatCalculatorScreen(viewModel: ToolsViewModel, onBack: () -> Unit) {
+    val symbol by viewModel.currencySymbol.collectAsState()
+    var cash by remember { mutableStateOf("") }
+    var gold by remember { mutableStateOf("") }
+    var silver by remember { mutableStateOf("") }
+    var business by remember { mutableStateOf("") }
+    var nisab by remember { mutableStateOf("80000") }
+    ToolScaffold("Zakat Calculator", onBack) {
+        Text(
+            "Zakat is 2.5% of zakatable wealth held for a lunar year, due only " +
+                "when your wealth reaches the nisab threshold. Enter the nisab " +
+                "value for your area (default 80,000).",
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+        )
+        AmountField(value = cash, onValueChange = { cash = it }, label = "Cash in hand / bank", modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        AmountField(value = gold, onValueChange = { gold = it }, label = "Gold (current value)", modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        AmountField(value = silver, onValueChange = { silver = it }, label = "Silver (current value)", modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        AmountField(value = business, onValueChange = { business = it }, label = "Business goods / stock", modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        AmountField(value = nisab, onValueChange = { nisab = it }, label = "Nisab threshold", modifier = Modifier.fillMaxWidth())
+        val wealth = Calculators.zakatableWealth(
+            parseAmountToMinorUnits(cash) ?: 0L,
+            parseAmountToMinorUnits(gold) ?: 0L,
+            parseAmountToMinorUnits(silver) ?: 0L,
+            parseAmountToMinorUnits(business) ?: 0L
+        )
+        val nisabMinor = parseAmountToMinorUnits(nisab) ?: 0L
+        val due = Calculators.zakatDue(wealth, nisabMinor)
+        Spacer(Modifier.height(12.dp))
+        GlassCard(Modifier.fillMaxWidth()) {
+            ResultRow("Cash", formatMoney(parseAmountToMinorUnits(cash) ?: 0L, symbol))
+            ResultRow("Gold", formatMoney(parseAmountToMinorUnits(gold) ?: 0L, symbol))
+            ResultRow("Silver", formatMoney(parseAmountToMinorUnits(silver) ?: 0L, symbol))
+            ResultRow("Business", formatMoney(parseAmountToMinorUnits(business) ?: 0L, symbol))
+            ResultRow("Total zakatable wealth", formatMoney(wealth, symbol))
+            ResultRow("Nisab", formatMoney(nisabMinor, symbol))
+            if (wealth < nisabMinor) {
+                ResultRow("Zakat due", "No zakat — below nisab", highlight = true)
+            } else {
+                ResultRow("Zakat due (2.5%)", formatMoney(due, symbol), highlight = true)
+            }
+        }
+    }
+}
+
+@Composable
+fun SalaryBreakdownScreen(viewModel: ToolsViewModel, onBack: () -> Unit) {
+    val symbol by viewModel.currencySymbol.collectAsState()
+    var gross by remember { mutableStateOf("") }
+    ToolScaffold("Salary Breakdown", onBack) {
+        Text(
+            "Splits a monthly gross salary into the standard Bangladeshi pay " +
+                "structure: basic 60% of gross, house rent 50% of basic, " +
+                "medical 10% of basic, conveyance 5% of basic. The tax is a " +
+                "rough estimate from the 350,000 annual tax-free threshold — " +
+                "not your real payslip or tax return.",
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+        )
+        AmountField(value = gross, onValueChange = { gross = it }, label = "Monthly gross salary", modifier = Modifier.fillMaxWidth())
+        val grossMinor = parseAmountToMinorUnits(gross)
+        if (grossMinor != null) {
+            val b = Calculators.salaryBreakdown(grossMinor)
+            Spacer(Modifier.height(12.dp))
+            GlassCard(Modifier.fillMaxWidth()) {
+                ResultRow("Gross salary", formatMoney(b.grossMinor, symbol))
+                ResultRow("Basic (60%)", formatMoney(b.basicMinor, symbol))
+                ResultRow("House rent (50% of basic)", formatMoney(b.houseRentMinor, symbol))
+                ResultRow("Medical (10% of basic)", formatMoney(b.medicalMinor, symbol))
+                ResultRow("Conveyance (5% of basic)", formatMoney(b.conveyanceMinor, symbol))
+                ResultRow("Other allowances", formatMoney(b.otherAllowancesMinor, symbol))
+                ResultRow("Tax estimate (monthly)", formatMoney(b.taxMinor, symbol))
+                ResultRow("Net salary", formatMoney(b.netMinor, symbol), highlight = true)
+            }
+        }
+    }
+}
+
+@Composable
+fun CompoundInterestScreen(viewModel: ToolsViewModel, onBack: () -> Unit) {
+    val symbol by viewModel.currencySymbol.collectAsState()
+    var principal by remember { mutableStateOf("") }
+    var rate by remember { mutableStateOf("10") }
+    var years by remember { mutableStateOf("5") }
+    var frequency by remember { mutableStateOf("Yearly") }
+    val frequencies = listOf("Yearly" to 1, "Half-yearly" to 2, "Quarterly" to 4, "Monthly" to 12)
+    ToolScaffold("Compound Interest", onBack) {
+        AmountField(value = principal, onValueChange = { principal = it }, label = "Principal amount", modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        AmountField(value = rate, onValueChange = { rate = it }, label = "Annual interest rate (%)", modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        AmountField(value = years, onValueChange = { years = it }, label = "Years", modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        DropdownField(
+            label = "Compounding",
+            options = frequencies.map { it.first },
+            selected = frequency,
+            onSelected = { frequency = it },
+            labelOf = { it },
+            modifier = Modifier.fillMaxWidth()
+        )
+        val principalMinor = parseAmountToMinorUnits(principal)
+        val ratePct = rate.toDoubleOrNull()
+        val yearsCount = years.toIntOrNull() ?: 0
+        val compounds = frequencies.firstOrNull { it.first == frequency }?.second ?: 1
+        if (principalMinor != null && ratePct != null && yearsCount > 0) {
+            val result = Calculators.compoundInterest(principalMinor, ratePct, yearsCount, compounds)
+            Spacer(Modifier.height(12.dp))
+            GlassCard(Modifier.fillMaxWidth()) {
+                ResultRow("Principal", formatMoney(result.principalMinor, symbol))
+                ResultRow("Maturity value", formatMoney(result.maturityMinor, symbol), highlight = true)
+                ResultRow("Interest earned", formatMoney(result.interestMinor, symbol))
+                ResultRow("Growth", "%.1f%%".format(
+                    if (result.principalMinor > 0) {
+                        result.interestMinor.toDouble() / result.principalMinor.toDouble() * 100.0
+                    } else 0.0
+                ))
+            }
+            if (result.yearlyBalancesMinor.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                SectionHeader("Balance at the end of each year")
+                GlassCard(Modifier.fillMaxWidth()) {
+                    result.yearlyBalancesMinor.forEachIndexed { index, balance ->
+                        ResultRow("Year ${index + 1}", formatMoney(balance, symbol))
+                    }
+                }
+            }
+        }
+    }
+}

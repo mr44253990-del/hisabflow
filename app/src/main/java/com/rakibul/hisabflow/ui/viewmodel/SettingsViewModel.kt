@@ -27,6 +27,9 @@ data class SettingsUiState(
     val paymentReminders: Boolean = true,
     val monthStartDay: Int = 1,
     val accounts: List<Account> = emptyList(),
+    val categories: List<com.rakibul.hisabflow.data.database.entity.Category> = emptyList(),
+    val defaultIncomeCategoryId: Long? = null,
+    val defaultExpenseCategoryId: Long? = null,
     val defaultIncomeCategories: Int = 0,
     val defaultExpenseCategories: Int = 0,
     val storageCounts: Map<String, Int> = emptyMap()
@@ -54,7 +57,9 @@ class SettingsViewModel(
         settingsRepository.paymentRemindersEnabled,
         settingsRepository.monthStartDay,
         accountRepository.getActive(),
-        categoryRepository.getAll()
+        categoryRepository.getAll(),
+        settingsRepository.defaultIncomeCategoryId,
+        settingsRepository.defaultExpenseCategoryId
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val settings = values[0] as AppSettings?
@@ -72,6 +77,9 @@ class SettingsViewModel(
             paymentReminders = values[7] as Boolean,
             monthStartDay = values[8] as Int,
             accounts = accounts,
+            categories = categories,
+            defaultIncomeCategoryId = values[11] as Long?,
+            defaultExpenseCategoryId = values[12] as Long?,
             defaultIncomeCategories = categories.count { it.isDefault && it.type == "INCOME" },
             defaultExpenseCategories = categories.count { it.isDefault && it.type == "EXPENSE" }
         )
@@ -131,6 +139,21 @@ class SettingsViewModel(
 
     fun setDefaultAccount(id: Long?) {
         viewModelScope.launch { updateSettings { it.copy(defaultAccountId = id) } }
+    }
+
+    /** App-lock timeout (AppSettings.autoLockMinutes) — also on Security screen. */
+    fun setAutoLockMinutes(minutes: Int) {
+        viewModelScope.launch { updateSettings { it.copy(autoLockMinutes = minutes) } }
+    }
+
+    /** Default category pre-filled on the Add Income form (v1.3). */
+    fun setDefaultIncomeCategory(id: Long?) {
+        viewModelScope.launch { settingsRepository.setDefaultIncomeCategory(id) }
+    }
+
+    /** Default category pre-filled on the Add Expense form (v1.3). */
+    fun setDefaultExpenseCategory(id: Long?) {
+        viewModelScope.launch { settingsRepository.setDefaultExpenseCategory(id) }
     }
 
     fun setMonthStartDay(day: Int) {

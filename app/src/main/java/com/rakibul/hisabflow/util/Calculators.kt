@@ -134,4 +134,143 @@ object Calculators {
         val inBdt = amountMinor.toDouble() * fromRate
         return (inBdt / toRate).roundToLong()
     }
+
+    // ------------------------------------------------------------------
+    // Zakat calculator (v1.3). Zakat is 2.5% of zakatable wealth held for a
+    // lunar year, due only when the total reaches the nisab threshold.
+    // All wealth inputs and the nisab are money in minor units.
+    // ------------------------------------------------------------------
+
+    /** Total zakatable wealth: cash + gold + silver + business assets. */
+    fun zakatableWealth(
+        cashMinor: Long,
+        goldMinor: Long,
+        silverMinor: Long,
+        businessMinor: Long
+    ): Long = FinanceCalculator.totalBalance(
+        listOf(cashMinor, goldMinor, silverMinor, businessMinor)
+    )
+
+    /**
+     * Zakat due in minor units: 2.5% of [zakatableMinor] when it reaches
+     * [nisabMinor], otherwise 0 (below nisab, no zakat is due).
+     */
+    fun zakatDue(zakatableMinor: Long, nisabMinor: Long): Long {
+        if (zakatableMinor < nisabMinor || zakatableMinor <= 0L) return 0L
+        return ((zakatableMinor.toDouble() * 2.5) / 100.0).roundToLong()
+    }
+
+    // ------------------------------------------------------------------
+    // Salary breakdown calculator (v1.3). Splits a monthly gross salary
+    // into the common Bangladeshi pay structure and estimates income tax.
+    // The split is a standard structure, not the user's payslip — the
+    // screen says so. Money in minor units; percentages are Doubles for
+    // display math only.
+    // ------------------------------------------------------------------
+
+    data class SalaryBreakdown(
+        val grossMinor: Long,
+        val basicMinor: Long,
+        val houseRentMinor: Long,
+        val medicalMinor: Long,
+        val conveyanceMinor: Long,
+        val otherAllowancesMinor: Long,
+        val taxMinor: Long,
+        val netMinor: Long
+    )
+
+    /**
+     * Bangladesh individual tax-free threshold (annual, 2024-25): 350,000 BDT.
+     * Used only for the rough monthly tax estimate below.
+     */
+    const val BD_TAX_FREE_ANNUAL_MINOR: Long = 350_000_00L
+
+    /**
+     * Rough annual income-tax estimate for a salaried individual (minor units).
+     * 10% on the first 100,000 BDT above the tax-free threshold, 15% above
+     * that. This is an estimate for planning only — real tax depends on the
+     * current NBR slabs, rebates and the user's full income.
+     */
+    fun annualTaxEstimate(annualGrossMinor: Long): Long {
+        val taxable = annualGrossMinor - BD_TAX_FREE_ANNUAL_MINOR
+        if (taxable <= 0L) return 0L
+        val firstSlab = minOf(taxable, 100_000_00L)
+        val rest = taxable - firstSlab
+        return ((firstSlab.toDouble() * 0.10) + (rest.toDouble() * 0.15)).roundToLong()
+    }
+
+    /** Breaks a monthly gross salary into basic / allowances / tax / net. */
+    fun salaryBreakdown(grossMinor: Long): SalaryBreakdown {
+        if (grossMinor <= 0L) {
+            return SalaryBreakdown(0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L)
+        }
+        val basic = ((grossMinor.toDouble() * 0.60)).roundToLong()
+        val houseRent = ((basic.toDouble() * 0.50)).roundToLong()
+        val medical = ((basic.toDouble() * 0.10)).roundToLong()
+        val conveyance = ((basic.toDouble() * 0.05)).roundToLong()
+        val other = (grossMinor - basic - houseRent - medical - conveyance).coerceAtLeast(0L)
+        val annualTax = annualTaxEstimate(grossMinor * 12L)
+        val monthlyTax = (annualTax.toDouble() / 12.0).roundToLong()
+        val net = (grossMinor - monthlyTax).coerceAtLeast(0L)
+        return SalaryBreakdown(
+            grossMinor = grossMinor,
+            basicMinor = basic,
+            houseRentMinor = houseRent,
+            medicalMinor = medical,
+            conveyanceMinor = conveyance,
+            otherAllowancesMinor = other,
+            taxMinor = monthlyTax,
+            netMinor = net
+        )
+    }
+
+    // ------------------------------------------------------------------
+    // Compound interest calculator (v1.3).
+    // ------------------------------------------------------------------
+
+    data class CompoundResult(
+        val principalMinor: Long,
+        val maturityMinor: Long,
+        val interestMinor: Long,
+        /** Balance at the end of each year, in minor units (chart data). */
+        val yearlyBalancesMinor: List<Long>
+    )
+
+    /**
+     * Compound growth: maturity = P * (1 + r/n)^(n*t).
+     * [annualRatePercent] e.g. 10.0 = 10% per year, [compoundsPerYear] e.g.
+     * 12 = monthly compounding. [yearlyBalancesMinor] holds the balance
+     * at the end of each year for the growth chart/table.
+     */
+    fun compoundInterest(
+        principalMinor: Long,
+        annualRatePercent: Double,
+        years: Int,
+        compoundsPerYear: Int
+    ): CompoundResult {
+        if (principalMinor <= 0L || years <= 0 || compoundsPerYear <= 0) {
+            return CompoundResult(principalMinor, principalMinor, 0L, emptyList())
+        }
+        val r = annualRatePercent / 100.0
+        val n = compoundsPerYear.toDouble()
+        val maturity = if (r <= 0.0) {
+            principalMinor.toDouble()
+        } else {
+            principalMinor.toDouble() * (1.0 + r / n).pow(n * years)
+        }.roundToLong()
+        val yearly = (1..years).map { year ->
+            val balance = if (r <= 0.0) {
+                principalMinor.toDouble()
+            } else {
+                principalMinor.toDouble() * (1.0 + r / n).pow(n * year)
+            }.roundToLong()
+            balance
+        }
+        return CompoundResult(
+            principalMinor = principalMinor,
+            maturityMinor = maturity,
+            interestMinor = (maturity - principalMinor).coerceAtLeast(0L),
+            yearlyBalancesMinor = yearly
+        )
+    }
 }

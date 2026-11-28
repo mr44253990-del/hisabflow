@@ -50,7 +50,10 @@ import com.rakibul.hisabflow.ui.theme.AppThemes
 import com.rakibul.hisabflow.ui.viewmodel.BackupViewModel
 import com.rakibul.hisabflow.ui.viewmodel.SettingsViewModel
 import com.rakibul.hisabflow.util.Currency
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * Settings screen. Every control writes a real preference (DataStore or the
@@ -91,6 +94,35 @@ fun SettingsScreen(
     var pendingFile by remember { mutableStateOf<Pair<String, String>?>(null) }
     var confirmMode by remember { mutableStateOf<RestoreMode?>(null) }
 
+    // v1.3 data-management: real storage usage from the database file
+    // (hisabflow.db + WAL/SHM) and the app cache directory.
+    var storageSizeText by remember { mutableStateOf("Calculating…") }
+    var cacheSizeText by remember { mutableStateOf("") }
+    var cacheMessage by remember { mutableStateOf<String?>(null) }
+    fun dirSize(file: File): Long {
+        if (!file.exists()) return 0L
+        if (file.isFile) return file.length()
+        return file.listFiles()?.sumOf { dirSize(it) } ?: 0L
+    }
+    fun refreshStorageSizes() {
+        scope.launch {
+            val (dbSize, cacheSize) = withContext(Dispatchers.IO) {
+                val dbFile = context.getDatabasePath("hisabflow.db")
+                val dbTotal = dirSize(dbFile) +
+                    dirSize(File(dbFile.path + "-wal")) +
+                    dirSize(File(dbFile.path + "-shm"))
+                dbTotal to dirSize(context.cacheDir)
+            }
+            storageSizeText = "Database: ${formatFileSize(dbSize)}"
+            cacheSizeText = "Cache: ${formatFileSize(cacheSize)}"
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        viewModel.loadStorageCounts()
+        refreshStorageSizes()
+    }
+
     val saveLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri: Uri? ->
@@ -128,8 +160,6 @@ fun SettingsScreen(
             }
         }
     }
-
-    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.loadStorageCounts() }
 
     WaveBackground {
         Column(Modifier.fillMaxSize()) {
@@ -292,11 +322,33 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(12.dp))
+                        DropdownField(
+                            label = "Default income category",
+                            options = listOf(null) + state.categories.filter { it.type == "INCOME" },
+                            selected = state.categories.firstOrNull {
+                                it.id == state.defaultIncomeCategoryId
+                            },
+                            onSelected = { viewModel.setDefaultIncomeCategory(it?.id) },
+                            labelOf = { it?.name ?: "None" },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        DropdownField(
+                            label = "Default expense category",
+                            options = listOf(null) + state.categories.filter { it.type == "EXPENSE" },
+                            selected = state.categories.firstOrNull {
+                                it.id == state.defaultExpenseCategoryId
+                            },
+                            onSelected = { viewModel.setDefaultExpenseCategory(it?.id) },
+                            labelOf = { it?.name ?: "None" },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                         Text(
-                            "Default categories: ${state.defaultIncomeCategories} income, " +
-                                "${state.defaultExpenseCategories} expense. " +
-                                "Categories are managed on the Categories screen.",
-                            fontSize = 14.sp
+                            "The defaults are pre-filled on the Add Income / Add Expense " +
+                                "forms. Categories themselves are managed on the " +
+                                "Categories screen.",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                         )
                     }
                 }
@@ -335,7 +387,7 @@ fun SettingsScreen(
                 item {
                     GlassCard(Modifier.fillMaxWidth()) {
                         NavRow(
-                            title = "Export data",
+                            title = "Export all data",
                             subtitle = "CSV, Excel-compatible CSV and reports",
                             onClick = { onNavigate(Routes.EXPORT) }
                         )
@@ -346,6 +398,10 @@ fun SettingsScreen(
                         )
                         Spacer(Modifier.height(8.dp))
                         Text("Storage", fontSize = 15.sp)
+                        Text(storageSizeText, fontSize = 13.sp)
+                        if (cacheSizeText.isNotEmpty()) {
+                            Text(cacheSizeText, fontSize = 13.sp)
+                        }
                         if (counts.isEmpty()) {
                             Text(
                                 "Loading counts…",
@@ -356,6 +412,27 @@ fun SettingsScreen(
                             counts.forEach { (label, count) ->
                                 Text("$label: $count", fontSize = 13.sp)
                             }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    val freed = withContext(Dispatchers.IO) {
+                                        val cache = context.cacheDir
+                                        val size = dirSize(cache)
+                                        cache.listFiles()?.forEach { it.deleteRecursively() }
+                                        size
+                                    }
+                                    cacheMessage = "Cache cleared — freed " +
+                                        "${formatFileSize(freed)}."
+                                    refreshStorageSizes()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Clear cache") }
+                        if (cacheMessage != null) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(cacheMessage ?: "", fontSize = 13.sp)
                         }
                     }
                 }
@@ -505,6 +582,28 @@ fun SettingsScreen(
                             subtitle = "Hide amounts on the Home screen",
                             checked = state.hideBalance,
                             onCheckedChange = viewModel::setHideBalance
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        DropdownField(
+                            label = "Lock again after",
+                            options = listOf(0, 1, 5, 15, 30),
+                            selected = state.settings?.autoLockMinutes ?: 0,
+                            onSelected = viewModel::setAutoLockMinutes,
+                            labelOf = {
+                                when (it) {
+                                    0 -> "Never (only at app start)"
+                                    1 -> "After 1 minute"
+                                    else -> "After $it minutes"
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            "The PIN gate runs when the app opens. The timeout is " +
+                                "stored and applies to background auto-lock in a later " +
+                                "update. Full PIN setup lives on the Security screen.",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                         )
                     }
                 }

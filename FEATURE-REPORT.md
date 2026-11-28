@@ -101,3 +101,89 @@
   - Release: `~/workspace/exports/hisabflow/release/app-release.apk` — 11,654,899 bytes (~11.1 MB), SHA-256 `5a1a713f26d04482d3b1c817f57dc2b89a40f3c03e135d3aa2808ba26f4ab682`
   - Both verified: valid ZIP, `AndroidManifest.xml` present with package `com.rakibul.hisabflow` and `MainActivity`, `classes.dex` present (debug 13 dex files, release 3 minified), `resources.arsc` present, APK Signature Scheme v2/v3 signing block present. Note: no v1 JAR-signature files (`CERT.RSA` etc.) — installable on Android 7+, which covers the minSdk 26 target.
 - **Local copies:** `~/workspace/exports/hisabflow/debug/app-debug.apk` and `~/workspace/exports/hisabflow/release/app-release.apk`.
+
+---
+
+## v1.3 — New icon, Tools, SMS import, Settings completion (Agent D)
+
+Branch: `feature/icon-tools-sms` (not pushed; not yet merged).
+
+### New app icon + in-app logo
+- Fresh concept replacing the v1.2 neon wallet: a friendly rounded smiling
+  coin character — gold coin, mint-teal ring, eyes, smile, blush — on a
+  dark teal squircle background with mint + gold glows.
+- `ic_launcher_foreground.xml` / `ic_launcher_background.xml` rewritten as
+  vectors; `mipmap-anydpi-v26` adaptive-icon XMLs unchanged (still point at
+  them). Legacy `mipmap-*/ic_launcher.png` + `ic_launcher_round.png`
+  regenerated from the same design with a PIL render script
+  (`/tmp/render_icon.py`, kept out of the repo) at 48/72/96/144/192 px;
+  the xxxhdpi render was visually checked — coin, face and glows correct.
+- `WalletArt.kt` (in-app logo) redrawn as the same smiling-coin character
+  so app icon and logo match.
+
+### New tools (Tools grid, all existing tools kept)
+- **Zakat calculator** — cash / gold / silver / business breakdown, nisab
+  input in BDT (default 80,000), 2.5% due only at/above nisab.
+- **Salary breakdown calculator** — gross to basic 60%, house rent 50% of
+  basic, medical 10% of basic, conveyance 5% of basic, other allowances,
+  rough monthly tax estimate from the 350,000 annual tax-free threshold
+  (10% on the first 100,000 above it, 15% after), net salary. Labelled as
+  a standard-structure estimate, not a payslip.
+- **Compound interest calculator** — principal, annual rate, years,
+  compounding frequency (yearly / half-yearly / quarterly / monthly),
+  maturity + interest earned + year-by-year balance table.
+- New tools render inside `ToolsScreen` via local state (no NavHost route)
+  because the NavHost is owned by another workstream; back behaviour is
+  the same as the routed tools.
+
+### SMS import tool (optional, read-only)
+- `SmsImportScreen.kt` + `util/SmsParser.kt`. `READ_SMS` declared in the
+  manifest and asked ONLY inside this tool, only after the user taps
+  "Enable SMS import", with a plain-language explanation card first.
+- Reads `Telephony.Sms.Inbox` (max 500 scanned), filters bank / MFS
+  senders (bKash, Nagad, Rocket, DBBL, BRAC, EBL, IFIC, Islami, Upay,
+  SureCash + short codes 16216/16247/16277/16236/16259/16497/16246),
+  parses amount + merchant + type + date (SMS timestamp) into a preview
+  list. The user ticks which to import and picks the target account —
+  nothing is auto-added. Each import is stored with a stable
+  `SMS-<date>-<amount>` reference and skipped on re-import if already
+  present. Denied permission shows an explanation + "Try again"; the rest
+  of the app is unaffected. Friendly empty state when no bank SMS exist.
+- No `RECEIVE_SMS` — live receiving was not implemented; import is
+  read-only on demand.
+
+### Settings completion — full added list
+Added in this merge (each backed by DataStore or the AppSettings Room row):
+- **App lock timeout picker** — Never / 1 / 5 / 15 / 30 minutes, stored in
+  `AppSettings.autoLockMinutes` (same value the Security screen uses).
+- **Default income category picker** — new DataStore key
+  `default_income_category_id` (SettingsRepository, appended).
+- **Default expense category picker** — new DataStore key
+  `default_expense_category_id` (SettingsRepository, appended).
+- **Storage usage estimate** — real size of `hisabflow.db` + `-wal`/`-shm`
+  files plus cache size, shown in the Data section next to row counts.
+- **Clear cache button** — deletes the app cache directory contents and
+  reports how much was freed.
+- **Export-all-data shortcut** — the Data section's Export row is now
+  labelled "Export all data" and opens the Export screen.
+- Already present and verified (no change needed): notification settings
+  (daily summary, budget alerts, payment reminders toggles), daily
+  summary toggle, hide-balance toggle, language choice (saved; UI stays
+  English, labelled honestly), date format picker, time format picker
+  (12h/24h), first day of week picker, default account picker, financial
+  month start day (1–28).
+
+### Tests added (v1.3)
+- `NewCalculatorsTest` (12 tests): zakat above/below nisab, wealth
+  breakdown, salary split + tax estimate + below-threshold case,
+  compound interest yearly/monthly/zero-rate/yearly balances.
+- `SmsParserTest` (13 tests): bank-sender recognition incl. short codes,
+  bKash cash-in / payment, Nagad cash-out, Rocket received with dotted
+  merchant name, BRAC debit, EBL credit, date numbers not mistaken for
+  amounts, non-bank and amount-less SMS rejected, Bengali-digit amounts,
+  stable import reference.
+- Not verified locally: no Java/Android SDK in this environment, so
+  `./gradlew testDebugUnitTest` was NOT run here — CI must run it.
+  No on-device run was done; SMS import, icon rendering on a launcher,
+  and the new Settings controls are compile-verified only until CI/device
+  testing.
