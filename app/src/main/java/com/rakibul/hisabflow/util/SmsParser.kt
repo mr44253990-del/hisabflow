@@ -119,6 +119,11 @@ object SmsParser {
         val patterns = listOf(
             Regex("""(?i)(?:payment\s+to|paid\s+to|sent\s+to|cash\s+out\s+to)\s+([A-Za-z][A-Za-z .&'-]{1,40})"""),
             Regex("""(?i)(?:received\s+from|cash\s+in\s+from|from)\s+([A-Za-z][A-Za-z .&'-]{1,40})"""),
+            // Generic "to <Name>" — real bKash format is "sent Tk 850.00 to
+            // Daraz Online Shopping", where the amount sits between "sent"
+            // and "to", so the "sent to" pattern above never matches it.
+            // Tried after "from" so a sender still wins when both exist.
+            Regex("""(?i)\bto\s+([A-Za-z][A-Za-z .&'-]{1,40})"""),
             Regex("""(?i)(?:\bat|merchant:?)\s+([A-Za-z][A-Za-z .&'-]{1,40})""")
         )
         for (pattern in patterns) {
